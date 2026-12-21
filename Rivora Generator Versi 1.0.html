@@ -1,0 +1,3281 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RIVORA — Asisten Riset & Referensi Akademik Berbasis AI</title>
+  
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- React 18 & ReactDOM Production CDN -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  
+  <!-- Babel Standalone untuk kompilasi JSX di browser -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      margin: 0;
+      padding: 0;
+    }
+    .line-clamp-2 {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .line-clamp-3 {
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+  <div id="root">
+    <!-- Loading Screen Awal sebelum React siap -->
+    <div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0f172a;color:#f8fafc;font-family:Inter,sans-serif;gap:12px;">
+      <div style="width:48px;height:48px;border-radius:14px;background:#4f46e5;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:22px;">R</div>
+      <div style="font-weight:700;font-size:16px;">Memuat Aplikasi RIVORA...</div>
+      <div style="font-size:12px;color:#94a3b8;">Menyiapkan Mesin Pencari Akademik & Asisten AI</div>
+    </div>
+  </div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    // ============================================================================
+    // KOMPONEN IKON SVG MANDIRI (100% Stabil Tanpa Ketergantungan CDN Ikon Eksternal)
+    // ============================================================================
+    const ICONS_SVG = {
+      GraduationCap: '<path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>',
+      Search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+      Bookmark: '<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>',
+      Settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+      Key: '<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/>',
+      Megaphone: '<path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
+      X: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+      ShieldCheck: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/>',
+      Loader2: '<path d="M21 12a9 9 0 1 1-6.219-8.56"/>',
+      Layers: '<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>',
+      FileText: '<path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/>',
+      Presentation: '<path d="M2 3h20"/><path d="M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3"/><path d="m7 21 5-5 5 5"/>',
+      FileSpreadsheet: '<path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13h2"/><path d="M8 17h2"/><path d="M14 13h2"/><path d="M14 17h2"/>',
+      BookOpen: '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
+      Sparkles: '<path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/>',
+      AlertCircle: '<circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>',
+      Unlock: '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>',
+      Globe: '<circle cx="12" cy="12" r="10"/><line x1="2" x2="22" y1="12" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
+      ExternalLink: '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" x2="21" y1="14" y2="3"/>',
+      Download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>',
+      Award: '<circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/>',
+      ChevronRight: '<polyline points="9 18 15 12 9 6"/>',
+      Trash2: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
+      Lock: '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+      RefreshCw: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+      FileCheck: '<path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><path d="m9 15 2 2 4-4"/>',
+      SlidersHorizontal: '<line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/>',
+      Plus: '<line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/>',
+      Edit3: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+      Check: '<polyline points="20 6 9 17 4 12"/>',
+      Copy: '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+      CheckCircle2: '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
+      Fingerprint: '<path d="M2 12C2 6.5 6.5 2 12 2a10 10 0 0 1 8 4"/><path d="M5 19.5C5.5 18 6 15 6 12c0-.7.12-1.37.34-2"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M9 6.8a6 6 0 0 1 9 5.2c0 .47 0 1.17-.02 2"/>',
+      Users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+      Ban: '<circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/>',
+    };
+
+    function Icon({ name, className = 'w-4 h-4' }) {
+      const svgContent = ICONS_SVG[name] || ICONS_SVG.Sparkles;
+      return (
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className={className}
+          dangerouslySetInnerHTML={{ __html: svgContent }}
+        />
+      );
+    }
+
+    // ============================================================================
+    // DEFAULT DATA & KONFIGURASI AWAL
+    // ============================================================================
+    const DEFAULT_QUICK_CHIPS = [
+      { id: 'c1', label: 'Metodologi Penelitian', query: 'Metodologi Penelitian Kualitatif dan Kuantitatif', category: 'all' },
+      { id: 'c2', label: 'Literatur Review', query: 'Systematic Literature Review PRISMA', category: 'pdf' },
+      { id: 'c3', label: 'Proposal Skripsi', query: 'Template Proposal Skripsi Bab 1 2 3', category: 'docx' },
+      { id: 'c4', label: 'Analisis Data', query: 'Analisis Data Statistik SPSS dan SEM PLS', category: 'pptx' },
+      { id: 'c5', label: 'Kesehatan Masyarakat', query: 'Epidemiologi dan Kebijakan Kesehatan Masyarakat', category: 'pdf' },
+      { id: 'c6', label: 'Kecerdasan Buatan', query: 'Artificial Intelligence in Higher Education', category: 'pdf' },
+    ];
+
+    const DEFAULT_REPOSITORIES = [
+      {
+        id: 'r1',
+        name: 'Indonesia OneSearch',
+        domain: 'onesearch.id',
+        url: 'https://onesearch.id',
+        searchUrlTemplate: 'https://onesearch.id/Search/Results?lookfor={query}',
+        type: 'Perpusnas Nasional',
+        active: true,
+        desc: 'Portal pencarian tunggal Perpustakaan Nasional RI yang menghimpun jutaan repositori, buku, dan jurnal di Indonesia.',
+      },
+      {
+        id: 'r2',
+        name: 'Neliti Indonesia',
+        domain: 'neliti.com',
+        url: 'https://www.neliti.com/id',
+        searchUrlTemplate: 'https://www.neliti.com/id/search?q={query}',
+        type: 'Repositori Riset ID',
+        active: true,
+        desc: 'Repositori ilmiah Indonesia yang menyediakan akses gratis ke jurnal, prosiding konferensi, dan laporan penelitian.',
+      },
+      {
+        id: 'r3',
+        name: 'RAMA Repository',
+        domain: 'rama.kemdikbud.go.id',
+        url: 'https://rama.kemdikbud.go.id',
+        searchUrlTemplate: 'https://rama.kemdikbud.go.id/search?q={query}',
+        type: 'Skripsi, Tesis & Disertasi',
+        active: true,
+        desc: 'Repositori Nasional tugas akhir mahasiswa (skripsi, tesis, disertasi) dan laporan penelitian perguruan tinggi Indonesia.',
+      },
+      {
+        id: 'r4',
+        name: 'OJS Kampus (Open Journal)',
+        domain: 'site:journal.*.ac.id',
+        url: 'https://garuda.kemdikbud.go.id',
+        searchUrlTemplate: 'https://www.google.com/search?q=(site:journal.*.ac.id+OR+site:ejournal.*.ac.id+OR+site:ojs.*.ac.id)+{query}',
+        type: 'Jurnal Kampus OJS',
+        active: true,
+        desc: 'Penelusuran langsung pada portal Open Journal Systems (OJS) resmi universitas dan politeknik di seluruh Indonesia.',
+      },
+      {
+        id: 'r5',
+        name: 'Garuda Kemdikbud',
+        domain: 'garuda.kemdikbud.go.id',
+        url: 'https://garuda.kemdikbud.go.id',
+        searchUrlTemplate: 'https://garuda.kemdikbud.go.id/documents?q={query}',
+        type: 'Jurnal Nasional',
+        active: true,
+        desc: 'Garba Rujukan Digital jurnal ilmiah terakreditasi SINTA Indonesia.',
+      },
+      {
+        id: 'r6',
+        name: 'Semantic Scholar',
+        domain: 'semanticscholar.org',
+        url: 'https://www.semanticscholar.org',
+        searchUrlTemplate: 'https://www.semanticscholar.org/search?q={query}',
+        type: 'Jurnal AI & Open PDF',
+        active: true,
+        desc: 'Mesin riset bertenaga AI dengan jutaan jurnal ilmiah & tautan PDF gratis.',
+      },
+      {
+        id: 'r7',
+        name: 'PubMed NCBI',
+        domain: 'pubmed.ncbi.nlm.nih.gov',
+        url: 'https://pubmed.ncbi.nlm.nih.gov',
+        searchUrlTemplate: 'https://pubmed.ncbi.nlm.nih.gov/?term={query}',
+        type: 'Jurnal Medis Global',
+        active: true,
+        desc: 'Basis data utama jurnal kedokteran, keperawatan, dan kesehatan masyarakat.',
+      },
+      {
+        id: 'r8',
+        name: 'Scribd Documents',
+        domain: 'scribd.com',
+        url: 'https://www.scribd.com',
+        searchUrlTemplate: 'https://www.scribd.com/search?query={query}',
+        type: 'Dokumen & Makalah',
+        active: true,
+        desc: 'Koleksi luas dokumen PDF, laporan, modul ajar, dan template presentasi.',
+      },
+      {
+        id: 'r9',
+        name: 'SlideServe',
+        domain: 'slideserve.com',
+        url: 'https://www.slideserve.com',
+        searchUrlTemplate: 'https://www.slideserve.com/search/{query}',
+        type: 'Presentasi (PPT/PPTX)',
+        active: true,
+        desc: 'Platform berbagi salindia presentasi akademik, kuliah, dan seminar.',
+      },
+      {
+        id: 'r10',
+        name: 'Repository Kampus (.ac.id)',
+        domain: 'site:.ac.id',
+        url: 'https://onesearch.id',
+        searchUrlTemplate: 'https://www.google.com/search?q=site:.ac.id+{query}',
+        type: 'Skripsi & Tesis',
+        active: true,
+        desc: 'Repositori tugas akhir, skripsi, tesis, dan laporan penelitian perguruan tinggi.',
+      },
+    ];
+
+    const DEFAULT_BANNER = {
+      active: true,
+      type: 'info',
+      themeMode: 'light',
+      customBg: '#eef2ff',
+      title: 'Selamat Datang di RIVORA v2.5',
+      message: 'Gunakan filter tipe dokumen (PDF, PPTX, DOCX) & filter bahasa (ID/EN) untuk pencarian presisi, serta hubungkan API Key Anda (BYOK).',
+    };
+
+    const THEME_PRESETS = {
+      indigo: { name: 'Indigo Akademik', primary: '#4f46e5', hover: '#4338ca', soft: '#eef2ff', text: '#3730a3', border: '#c7d2fe' },
+      emerald: { name: 'Hijau Zamrud', primary: '#059669', hover: '#047857', soft: '#ecfdf5', text: '#065f46', border: '#a7f3d0' },
+      blue: { name: 'Biru Samudra', primary: '#0284c7', hover: '#0369a1', soft: '#f0f9ff', text: '#075985', border: '#bae6fd' },
+      purple: { name: 'Ungu Royal', primary: '#7c3aed', hover: '#6d28d9', soft: '#f5f3ff', text: '#5b21b6', border: '#ddd6fe' },
+      rose: { name: 'Merah Marun', primary: '#e11d48', hover: '#be123c', soft: '#fff1f2', text: '#9f1239', border: '#fecdd3' },
+      amber: { name: 'Emas Cendekia', primary: '#d97706', hover: '#b45309', soft: '#fffbeb', text: '#92400e', border: '#fde68a' },
+    };
+
+    const DEFAULT_STATS = {
+      totalSearches: 1428,
+      aiSummariesGenerated: 619,
+      citationsCopied: 894,
+      dorkQueriesBuilt: 512,
+    };
+
+    const DEFAULT_USERS = [
+      {
+        id: 'u-demo-1',
+        name: 'Alya Rahmawati, S.KM',
+        email: 'alya.rahmawati@gmail.com',
+        avatar: '',
+        status: 'active',
+        joinedAt: '2026-12-18',
+      },
+      {
+        id: 'u-demo-2',
+        name: 'Dr. Budi Santoso, M.Kom',
+        email: 'budi.santoso.riset@gmail.com',
+        avatar: '',
+        status: 'active',
+        joinedAt: '2026-12-19',
+      },
+    ];
+
+    // ============================================================================
+    // UTILITY: FAVICON WEBSITE, REKONSTRUKSI ABSTRAK & GENERATOR SITASI
+    // ============================================================================
+    function getWebsiteFavicon(domainOrUrl) {
+      if (!domainOrUrl) return null;
+      let clean = domainOrUrl.trim();
+      if (clean.startsWith('site:')) {
+        clean = clean.replace(/^site:/, '').replace(/^\*\./, '');
+      }
+      try {
+        const urlObj = new URL(clean.startsWith('http') ? clean : `https://${clean}`);
+        const host = urlObj.hostname.replace(/^\*\./, '');
+        if (!host || host.includes('*')) return null;
+        return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`;
+      } catch {
+        const fallbackHost = clean.split('/')[0].replace(/^\*\./, '');
+        if (!fallbackHost || fallbackHost.includes('*')) return null;
+        return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(fallbackHost)}&sz=64`;
+      }
+    }
+
+    function reconstructOpenAlexAbstract(invertedIndex) {
+      if (!invertedIndex || typeof invertedIndex !== 'object') return null;
+      const words = [];
+      Object.entries(invertedIndex).forEach(([word, positions]) => {
+        positions.forEach((pos) => {
+          words[pos] = word;
+        });
+      });
+      return words.filter(Boolean).join(' ');
+    }
+
+    function generateCitation(item, style) {
+      const authors = item.authors && item.authors.length > 0 ? item.authors : ['Penulis Tidak Diketahui'];
+      const year = item.year || 'n.d.';
+      const title = item.title || 'Tanpa Judul';
+      const source = item.source || 'Sumber Akademik';
+      const url = item.url || '';
+
+      const formatAuthorsAPA = () => {
+        if (authors.length === 1) return `${authors[0]}.`;
+        if (authors.length === 2) return `${authors[0]}, & ${authors[1]}.`;
+        return `${authors[0]}, et al.`;
+      };
+
+      const formatAuthorsIEEE = () => {
+        if (authors.length > 3) return `${authors[0]} et al.`;
+        return authors.join(', ');
+      };
+
+      switch (style) {
+        case 'APA':
+          return `${formatAuthorsAPA()} (${year}). ${title}. ${source}. ${url}`;
+        case 'IEEE':
+          return `${formatAuthorsIEEE()}, "${title}," ${source}, ${year}. [Online]. Tersedia: ${url}`;
+        case 'MLA':
+          return `${authors[0]}${authors.length > 1 ? ', et al' : ''}. "${title}." ${source}, ${year}, ${url}.`;
+        case 'Chicago':
+          return `${authors[0]}${authors.length > 1 ? ' et al.' : ''}. "${title}." ${source} (${year}). ${url}.`;
+        default:
+          return `${formatAuthorsAPA()} (${year}). ${title}. ${source}.`;
+      }
+    }
+
+    // ============================================================================
+    // SERVICE: INTEGRASI AI MULTI-PROVIDER (BYOK CLIENT-SIDE)
+    // ============================================================================
+    async function callBYOKAI({ provider, apiKey, systemPrompt, userPrompt }) {
+      if (!apiKey || apiKey.trim() === '') {
+        throw new Error('NO_API_KEY');
+      }
+
+      if (provider === 'gemini') {
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey.trim()}`;
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemPrompt }] },
+            contents: [{ parts: [{ text: userPrompt }] }],
+            generationConfig: { temperature: 0.4, maxOutputTokens: 1500 },
+          }),
+        });
+        if (!response.ok) {
+          const err = await response.json().catch(() => ({}));
+          throw new Error(err?.error?.message || `Gemini API Error (${response.status})`);
+        }
+        const data = await response.json();
+        return data?.candidates?.[0]?.content?.parts?.[0]?.text || 'Tidak ada respons dari Gemini.';
+      }
+
+      if (provider === 'openai') {
+        const response = await fetch('https://api.openai.com/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${apiKey.trim()}`,
+          },
+          body: JSON.stringify({
+            model: 'gpt-4o-mini',
+            messages: [
+              { role: 'system', content: systemPrompt },
+              { role: 'user', content: userPrompt },
+            ],
+            temperature: 0.4,
+          }),
+        });
+        if (!response.ok) {
+          const err = await response.json().catch(() => ({}));
+          throw new Error(err?.error?.message || `OpenAI API Error (${response.status})`);
+        }
+        const data = await response.json();
+        return data?.choices?.[0]?.message?.content || 'Tidak ada respons dari OpenAI.';
+      }
+
+      if (provider === 'anthropic') {
+        const response = await fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-api-key': apiKey.trim(),
+            'anthropic-version': '2023-06-01',
+            'anthropic-dangerous-direct-browser-access': 'true',
+          },
+          body: JSON.stringify({
+            model: 'claude-3-5-sonnet-20240620',
+            max_tokens: 1500,
+            system: systemPrompt,
+            messages: [{ role: 'user', content: userPrompt }],
+          }),
+        });
+        if (!response.ok) {
+          const err = await response.json().catch(() => ({}));
+          throw new Error(err?.error?.message || `Anthropic API Error (${response.status})`);
+        }
+        const data = await response.json();
+        return data?.content?.[0]?.text || 'Tidak ada respons dari Claude.';
+      }
+
+      throw new Error('Provider AI tidak dikenali.');
+    }
+
+    // ============================================================================
+    // KOMPONEN UTAMA: RIVORA APPLICATION
+    // ============================================================================
+    function App() {
+      // User Auth & Registry State (Google Sign-In Simulation)
+      const [usersList, setUsersList] = useState(() => {
+        try {
+          const saved = localStorage.getItem('rivora_users_registry');
+          return saved ? JSON.parse(saved) : DEFAULT_USERS;
+        } catch {
+          return DEFAULT_USERS;
+        }
+      });
+
+      const [currentUser, setCurrentUser] = useState(() => {
+        try {
+          const saved = localStorage.getItem('rivora_current_user');
+          return saved ? JSON.parse(saved) : null;
+        } catch {
+          return null;
+        }
+      });
+
+      const [googleNameInput, setGoogleNameInput] = useState('');
+      const [googleEmailInput, setGoogleEmailInput] = useState('');
+      const [loginError, setLoginError] = useState('');
+      const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+
+      // Global Theme State (Light / Dark + Accent Color)
+      const [appTheme, setAppTheme] = useState(() => {
+        try {
+          const saved = localStorage.getItem('rivora_app_theme');
+          return saved ? JSON.parse(saved) : { mode: 'light', accent: 'indigo', customAccentHex: '#4f46e5' };
+        } catch {
+          return { mode: 'light', accent: 'indigo', customAccentHex: '#4f46e5' };
+        }
+      });
+
+      // Custom App Logo State (Uploaded from Admin Panel)
+      const [appLogo, setAppLogo] = useState(() => {
+        try {
+          return localStorage.getItem('rivora_custom_app_logo') || '';
+        } catch {
+          return '';
+        }
+      });
+
+      const [activeTab, setActiveTab] = useState('search');
+
+      const [quickChips, setQuickChips] = useState(() => {
+        try {
+          const saved = localStorage.getItem('rivora_quick_chips');
+          return saved ? JSON.parse(saved) : DEFAULT_QUICK_CHIPS;
+        } catch {
+          return DEFAULT_QUICK_CHIPS;
+        }
+      });
+
+      const [repositories, setRepositories] = useState(() => {
+        try {
+          const saved = localStorage.getItem('rivora_repositories');
+          return saved ? JSON.parse(saved) : DEFAULT_REPOSITORIES;
+        } catch {
+          return DEFAULT_REPOSITORIES;
+        }
+      });
+
+      const [banner, setBanner] = useState(() => {
+        try {
+          const saved = localStorage.getItem('rivora_banner');
+          return saved ? JSON.parse(saved) : DEFAULT_BANNER;
+        } catch {
+          return DEFAULT_BANNER;
+        }
+      });
+
+      const [stats, setStats] = useState(() => {
+        try {
+          const saved = localStorage.getItem('rivora_stats');
+          return saved ? JSON.parse(saved) : DEFAULT_STATS;
+        } catch {
+          return DEFAULT_STATS;
+        }
+      });
+
+      const [aiConfig, setAiConfig] = useState(() => {
+        try {
+          const saved = localStorage.getItem('rivora_byok_config');
+          return saved
+            ? JSON.parse(saved)
+            : {
+                provider: 'gemini',
+                keys: { gemini: '', openai: '', anthropic: '' },
+              };
+        } catch {
+          return { provider: 'gemini', keys: { gemini: '', openai: '', anthropic: '' } };
+        }
+      });
+
+      const [savedItems, setSavedItems] = useState(() => {
+        try {
+          const saved = localStorage.getItem('rivora_bookmarks');
+          return saved ? JSON.parse(saved) : [];
+        } catch {
+          return [];
+        }
+      });
+
+      // Persist all states
+      useEffect(() => {
+        localStorage.setItem('rivora_users_registry', JSON.stringify(usersList));
+      }, [usersList]);
+
+      useEffect(() => {
+        if (currentUser) {
+          localStorage.setItem('rivora_current_user', JSON.stringify(currentUser));
+        } else {
+          localStorage.removeItem('rivora_current_user');
+        }
+      }, [currentUser]);
+
+      useEffect(() => {
+        localStorage.setItem('rivora_app_theme', JSON.stringify(appTheme));
+      }, [appTheme]);
+
+      useEffect(() => {
+        if (appLogo) {
+          localStorage.setItem('rivora_custom_app_logo', appLogo);
+        } else {
+          localStorage.removeItem('rivora_custom_app_logo');
+        }
+      }, [appLogo]);
+
+      useEffect(() => {
+        localStorage.setItem('rivora_quick_chips', JSON.stringify(quickChips));
+      }, [quickChips]);
+
+      useEffect(() => {
+        localStorage.setItem('rivora_repositories', JSON.stringify(repositories));
+      }, [repositories]);
+
+      useEffect(() => {
+        localStorage.setItem('rivora_banner', JSON.stringify(banner));
+      }, [banner]);
+
+      useEffect(() => {
+        localStorage.setItem('rivora_stats', JSON.stringify(stats));
+      }, [stats]);
+
+      useEffect(() => {
+        localStorage.setItem('rivora_byok_config', JSON.stringify(aiConfig));
+      }, [aiConfig]);
+
+      useEffect(() => {
+        localStorage.setItem('rivora_bookmarks', JSON.stringify(savedItems));
+      }, [savedItems]);
+
+      // Search State
+      const [query, setQuery] = useState('');
+      const [fileFilter, setFileFilter] = useState('all'); // 'all' | 'pdf' | 'pptx' | 'docx'
+      const [langFilter, setLangFilter] = useState('all'); // 'all' | 'id' | 'en'
+      const [openAccessOnly, setOpenAccessOnly] = useState(false);
+      const [results, setResults] = useState([]);
+      const [isSearching, setIsSearching] = useState(false);
+      const [searchError, setSearchError] = useState('');
+      const [hasSearched, setHasSearched] = useState(false);
+
+      // Modals State
+      const [isKeyModalOpen, setIsKeyModalOpen] = useState(false);
+      const [selectedDocForAI, setSelectedDocForAI] = useState(null);
+      const [aiModalTab, setAiModalTab] = useState('summary');
+      const [aiLoading, setAiLoading] = useState(false);
+      const [aiResultText, setAiResultText] = useState('');
+      const [aiUsedDemoMode, setAiUsedDemoMode] = useState(false);
+      const [citationStyle, setCitationStyle] = useState('APA');
+      const [copiedId, setCopiedId] = useState(null);
+
+      // Toast Notification
+      const [toast, setToast] = useState(null);
+      const showToast = (message, type = 'success') => {
+        setToast({ message, type });
+        setTimeout(() => setToast(null), 3200);
+      };
+
+      // Admin Auth & Editing State (Persistent Session + Passkey Fingerprint)
+      const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(() => {
+        try {
+          return localStorage.getItem('rivora_admin_remembered') === 'true';
+        } catch {
+          return false;
+        }
+      });
+      const [adminPasskeyRegistered, setAdminPasskeyRegistered] = useState(() => {
+        try {
+          return localStorage.getItem('rivora_admin_passkey_enabled') === 'true';
+        } catch {
+          return false;
+        }
+      });
+      const [adminPinInput, setAdminPinInput] = useState('');
+      const [adminPinError, setAdminPinError] = useState('');
+      const [newChip, setNewChip] = useState({ label: '', query: '', category: 'all' });
+      const [editingChipId, setEditingChipId] = useState(null);
+      const [newRepo, setNewRepo] = useState({ name: '', domain: '', type: 'Jurnal & Artikel', desc: '' });
+      const [editingRepoId, setEditingRepoId] = useState(null);
+
+      const activeApiKey = aiConfig.keys[aiConfig.provider] || '';
+      const hasActiveKey = activeApiKey.trim().length > 10;
+
+      // Active Theme Palette
+      const activePalette =
+        appTheme.accent === 'custom'
+          ? {
+              name: 'Kustom',
+              primary: appTheme.customAccentHex || '#4f46e5',
+              hover: appTheme.customAccentHex || '#4338ca',
+              soft: '#eef2ff',
+              text: appTheme.customAccentHex || '#3730a3',
+              border: '#c7d2fe',
+            }
+          : THEME_PRESETS[appTheme.accent] || THEME_PRESETS.indigo;
+
+      const isDark = appTheme.mode === 'dark';
+
+      // Sinkronisasi status user aktif dengan daftar user di Panel Admin (cek blokir / hapus)
+      const syncedCurrentUser = currentUser
+        ? usersList.find((u) => u.email.toLowerCase() === currentUser.email.toLowerCase()) || null
+        : null;
+
+      const isUserBlocked = syncedCurrentUser && syncedCurrentUser.status === 'blocked';
+      const isUserDeleted = currentUser && !syncedCurrentUser;
+
+      // ============================================================================
+      // HANDLER GOOGLE SIGN-IN & UPLOAD FOTO PROFIL
+      // ============================================================================
+      const handleGoogleLoginSubmit = (e, presetAccount = null) => {
+        if (e) e.preventDefault();
+        const email = (presetAccount ? presetAccount.email : googleEmailInput).trim().toLowerCase();
+        const name = (presetAccount ? presetAccount.name : googleNameInput).trim();
+
+        if (!email || !email.includes('@')) {
+          setLoginError('Masukkan alamat email akun Google yang valid (contoh: nama@gmail.com).');
+          return;
+        }
+
+        const existingUser = usersList.find((u) => u.email.toLowerCase() === email);
+        if (existingUser) {
+          if (existingUser.status === 'blocked') {
+            setLoginError('Akun Google ini telah diblokir oleh Administrator RIVORA.');
+            return;
+          }
+          setCurrentUser(existingUser);
+          setLoginError('');
+          showToast(`Selamat datang kembali, ${existingUser.name}!`);
+          return;
+        }
+
+        const newUser = {
+          id: `user-${Date.now()}`,
+          name: name || email.split('@')[0],
+          email,
+          avatar: '',
+          status: 'active',
+          joinedAt: new Date().toISOString().split('T')[0],
+        };
+        setUsersList([newUser, ...usersList]);
+        setCurrentUser(newUser);
+        setLoginError('');
+        showToast(`Akun Google ${newUser.email} berhasil masuk!`);
+      };
+
+      const handleAvatarUpload = (e) => {
+        const file = e.target.files?.[0];
+        if (!file || !syncedCurrentUser) return;
+        if (file.size > 2 * 1024 * 1024) {
+          showToast('Ukuran foto maksimal 2MB.', 'warning');
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+          const base64Img = reader.result;
+          const updatedUsers = usersList.map((u) =>
+            u.id === syncedCurrentUser.id ? { ...u, avatar: base64Img } : u
+          );
+          setUsersList(updatedUsers);
+          setCurrentUser({ ...syncedCurrentUser, avatar: base64Img });
+          showToast('Foto profil berhasil diperbarui!');
+        };
+        reader.readAsDataURL(file);
+      };
+
+      // ============================================================================
+      // MESIN PENCARI REFERENSI & DORKING BUILDER (MULTI-BAHASA ID & EN)
+      // ============================================================================
+      const buildDorkingResults = (searchQuery, filterType, languageFilter) => {
+        const cleanQ = searchQuery.trim();
+        const activeRepos = repositories.filter((r) => r.active);
+        const items = [];
+
+        const makeGoogleSearchUrl = (dork, lr = '') =>
+          `https://www.google.com/search?q=${encodeURIComponent(dork)}${lr ? `&lr=${lr}` : ''}`;
+        const makeScholarUrl = (q, hl = '') =>
+          `https://scholar.google.com/scholar?q=${encodeURIComponent(q)}${hl ? `&hl=${hl}` : ''}`;
+
+        const langGoogleParam =
+          languageFilter === 'id' ? 'lang_id' : languageFilter === 'en' ? 'lang_en' : '';
+        const langLabel =
+          languageFilter === 'id' ? ' [Bahasa Indonesia]' : languageFilter === 'en' ? ' [English]' : '';
+
+        if (filterType === 'all' || filterType === 'pdf') {
+          items.push({
+            id: `dork-scholar-pdf-${Date.now()}`,
+            title: `[Penelusuran Terfokus PDF${langLabel}] ${cleanQ} — Jurnal & Repository Open Access`,
+            authors: ['Semantic Scholar, CORE, DOAJ & PubMed Indexer'],
+            year: new Date().getFullYear().toString(),
+            source: 'Multi-Repository Akademik (filetype:pdf)',
+            fileType: 'PDF',
+            isDork: true,
+            abstract: `Kueri dorking otomatis untuk menemukan naskah jurnal ilmiah dan artikel PDF Open Access terkait "${cleanQ}"${langLabel}.`,
+            url: makeScholarUrl(`${cleanQ} filetype:pdf`, languageFilter === 'id' ? 'id' : languageFilter === 'en' ? 'en' : ''),
+            pdfUrl: makeGoogleSearchUrl(
+              `"${cleanQ}" filetype:pdf (site:.ac.id OR site:.edu OR site:semanticscholar.org OR site:doaj.org OR site:ncbi.nlm.nih.gov)`,
+              langGoogleParam
+            ),
+            citationsCount: null,
+          });
+        }
+
+        if (filterType === 'all' || filterType === 'pptx') {
+          items.push({
+            id: `dork-pptx-${Date.now()}`,
+            title: `[Slide Presentasi Akademik${langLabel}] ${cleanQ} — Materi Kuliah & Seminar (PPT/PPTX)`,
+            authors: ['SlideServe & Academic Slide Aggregator'],
+            year: new Date().getFullYear().toString(),
+            source: 'SlideServe & Repository Kampus (filetype:ppt/pptx)',
+            fileType: 'PPTX',
+            isDork: true,
+            abstract: `Kumpulan salindia presentasi akademik, bahan ajar dosen, dan paparan seminar konferensi berformat PowerPoint (.ppt / .pptx) untuk topik "${cleanQ}"${langLabel}.`,
+            url: makeGoogleSearchUrl(`"${cleanQ}" (filetype:ppt OR filetype:pptx)`, langGoogleParam),
+            pdfUrl: makeGoogleSearchUrl(
+              `"${cleanQ}" (filetype:ppt OR filetype:pptx) (site:.ac.id OR site:.edu OR site:slideserve.com)`,
+              langGoogleParam
+            ),
+            citationsCount: null,
+          });
+        }
+
+        if (filterType === 'all' || filterType === 'docx') {
+          items.push({
+            id: `dork-docx-${Date.now()}`,
+            title: `[Dokumen Laporan & Template${langLabel}] ${cleanQ} — Proposal, Modul & Draf (DOC/DOCX)`,
+            authors: ['Scribd & Academic Document Indexer'],
+            year: new Date().getFullYear().toString(),
+            source: 'Scribd & Institusi Pendidikan (filetype:doc/docx)',
+            fileType: 'DOCX',
+            isDork: true,
+            abstract: `Penelusuran dokumen terstruktur berformat Microsoft Word (.doc / .docx) seperti pedoman penyusunan, instrumen penelitian, kuesioner, dan laporan akademik terkait "${cleanQ}"${langLabel}.`,
+            url: makeGoogleSearchUrl(`"${cleanQ}" (filetype:doc OR filetype:docx)`, langGoogleParam),
+            pdfUrl: makeGoogleSearchUrl(
+              `"${cleanQ}" (filetype:doc OR filetype:docx) (site:.ac.id OR site:.edu OR site:.go.id OR site:scribd.com)`,
+              langGoogleParam
+            ),
+            citationsCount: null,
+          });
+        }
+
+        if (activeRepos.length > 0) {
+          const topRepo = activeRepos[0];
+          const directRepoSearch = topRepo.searchUrlTemplate
+            ? topRepo.searchUrlTemplate.replace('{query}', encodeURIComponent(cleanQ))
+            : topRepo.url || `https://${topRepo.domain}`;
+          items.push({
+            id: `dork-repo-${topRepo.id}-${Date.now()}`,
+            title: `[Cari Langsung di ${topRepo.name}${langLabel}] ${cleanQ}`,
+            authors: [topRepo.name],
+            year: 'Terindeks',
+            source: topRepo.domain,
+            fileType: filterType === 'all' ? 'WEB/PDF' : filterType.toUpperCase(),
+            isDork: true,
+            abstract: `${topRepo.desc} Klik untuk langsung membuka hasil penelusuran di situs resmi ${topRepo.name}.`,
+            url: directRepoSearch,
+            pdfUrl: null,
+            citationsCount: null,
+          });
+        }
+
+        return items;
+      };
+
+      const handleSearch = async (overrideQuery = null, overrideFilter = null, overrideLang = null) => {
+        const activeQ = (overrideQuery !== null ? overrideQuery : query).trim();
+        const activeF = overrideFilter !== null ? overrideFilter : fileFilter;
+        const activeL = overrideLang !== null ? overrideLang : langFilter;
+
+        if (!activeQ) {
+          showToast('Masukkan kata kunci topik penelitian terlebih dahulu.', 'warning');
+          return;
+        }
+
+        if (overrideQuery !== null) setQuery(overrideQuery);
+        if (overrideFilter !== null) setFileFilter(overrideFilter);
+        if (overrideLang !== null) setLangFilter(overrideLang);
+
+        setIsSearching(true);
+        setSearchError('');
+        setHasSearched(true);
+        setStats((prev) => ({
+          ...prev,
+          totalSearches: prev.totalSearches + 1,
+          dorkQueriesBuilt: prev.dorkQueriesBuilt + (activeF !== 'all' ? 1 : 0),
+        }));
+
+        const dorkItems = buildDorkingResults(activeQ, activeF, activeL);
+
+        try {
+          const filterParts = [];
+          if (openAccessOnly) filterParts.push('is_oa:true');
+          if (activeL === 'id') filterParts.push('language:id');
+          if (activeL === 'en') filterParts.push('language:en');
+          const oaFilterParam = filterParts.length > 0 ? `&filter=${filterParts.join(',')}` : '';
+
+          const oaUrl = `https://api.openalex.org/works?search=${encodeURIComponent(activeQ)}&per-page=12${oaFilterParam}`;
+          const crUrl = `https://api.crossref.org/works?query=${encodeURIComponent(activeQ)}&rows=6`;
+
+          const [oaRes, crRes] = await Promise.allSettled([fetch(oaUrl), fetch(crUrl)]);
+
+          let apiResults = [];
+
+          if (oaRes.status === 'fulfilled' && oaRes.value.ok) {
+            const oaData = await oaRes.value.json();
+            const oaMapped = (oaData.results || []).map((work) => {
+              const pdfLink =
+                work.best_oa_location?.pdf_url ||
+                work.open_access?.oa_url ||
+                null;
+              const landingUrl =
+                work.best_oa_location?.landing_page_url ||
+                work.doi ||
+                work.id;
+              const abstractText =
+                reconstructOpenAlexAbstract(work.abstract_inverted_index) ||
+                'Abstrak tidak tersedia secara terbuka di indeks OpenAlex. Gunakan tombol Buka Sumber untuk membaca naskah lengkap atau gunakan AI untuk brainstorming topik dari judul ini.';
+
+              return {
+                id: work.id || `oa-${Math.random()}`,
+                title: work.title || 'Judul Artikel Tidak Tersedia',
+                authors: (work.authorships || [])
+                  .slice(0, 4)
+                  .map((a) => a.author?.display_name)
+                  .filter(Boolean),
+                year: work.publication_year ? String(work.publication_year) : 'n.d.',
+                source:
+                  work.primary_location?.source?.display_name ||
+                  'OpenAlex Academic Repository',
+                lang: work.language ? work.language.toUpperCase() : '',
+                fileType: pdfLink ? 'PDF' : 'ARTIKEL',
+                isDork: false,
+                isOpenAccess: Boolean(work.open_access?.is_oa),
+                abstract: abstractText,
+                url: landingUrl,
+                pdfUrl: pdfLink,
+                citationsCount: work.cited_by_count ?? 0,
+              };
+            });
+            apiResults = [...apiResults, ...oaMapped];
+          }
+
+          if (crRes.status === 'fulfilled' && crRes.value.ok) {
+            const crData = await crRes.value.json();
+            const existingTitles = new Set(apiResults.map((i) => i.title.toLowerCase()));
+            const crMapped = (crData.message?.items || [])
+              .filter((item) => item.title?.[0] && !existingTitles.has(item.title[0].toLowerCase()))
+              .filter((item) => {
+                if (activeL === 'all') return true;
+                if (!item.language) return true;
+                return item.language.toLowerCase().startsWith(activeL);
+              })
+              .map((item) => {
+                const pdfAsset = (item.link || []).find((l) =>
+                  (l['content-type'] || '').includes('pdf')
+                );
+                const cleanAbstract = item.abstract
+                  ? item.abstract.replace(/<[^>]*>?/gm, '')
+                  : 'Metadata jurnal terverifikasi melalui Crossref DOI. Klik Pratinjau untuk mengakses penerbit asli atau buat sitasi otomatis.';
+                return {
+                  id: item.DOI || `cr-${Math.random()}`,
+                  title: item.title[0],
+                  authors: (item.author || [])
+                    .slice(0, 4)
+                    .map((a) => `${a.given || ''} ${a.family || ''}`.trim())
+                    .filter(Boolean),
+                  year:
+                    item.published?.['date-parts']?.[0]?.[0]?.toString() ||
+                    item.created?.['date-parts']?.[0]?.[0]?.toString() ||
+                    'n.d.',
+                  source: item['container-title']?.[0] || item.publisher || 'Crossref DOI',
+                  lang: item.language ? item.language.toUpperCase() : '',
+                  fileType: pdfAsset ? 'PDF' : 'JURNAL',
+                  isDork: false,
+                  isOpenAccess: Boolean(pdfAsset),
+                  abstract: cleanAbstract,
+                  url: item.URL || (item.DOI ? `https://doi.org/${item.DOI}` : '#'),
+                  pdfUrl: pdfAsset ? pdfAsset.URL : null,
+                  citationsCount: item['is-referenced-by-count'] ?? 0,
+                };
+              });
+            apiResults = [...apiResults, ...crMapped];
+          }
+
+          let combined = [];
+          if (activeF === 'pptx' || activeF === 'docx') {
+            combined = [...dorkItems, ...apiResults.slice(0, 4)];
+          } else if (activeF === 'pdf') {
+            const pdfOnly = apiResults.filter((r) => r.fileType === 'PDF' || r.pdfUrl);
+            combined = [...dorkItems, ...pdfOnly, ...apiResults.filter((r) => !r.pdfUrl).slice(0, 4)];
+          } else {
+            combined = [...dorkItems.slice(0, 2), ...apiResults, ...dorkItems.slice(2)];
+          }
+
+          setResults(combined);
+        } catch (err) {
+          setSearchError('Sebagian API eksternal mengalami latensi, menampilkan hasil Smart Dorking Repository.');
+          setResults(dorkItems);
+        } finally {
+          setIsSearching(false);
+        }
+      };
+
+      // ============================================================================
+      // HANDLER ASISTEN AI
+      // ============================================================================
+      const openAIAssistant = (doc, initialTab = 'summary') => {
+        setSelectedDocForAI(doc);
+        setAiModalTab(initialTab);
+        setAiResultText('');
+        setAiUsedDemoMode(false);
+        if (initialTab === 'summary' || initialTab === 'brainstorm') {
+          runAITask(doc, initialTab);
+        }
+      };
+
+      const runAITask = async (doc, taskType) => {
+        if (!doc) return;
+        setAiLoading(true);
+        setAiResultText('');
+        setAiUsedDemoMode(false);
+
+        const systemPrompt =
+          'Anda adalah RIVORA, Asisten Riset Akademik profesional berbahasa Indonesia. Berikan jawaban terstruktur, akademis, objektif, dan mudah dipahami mahasiswa maupun dosen.';
+
+        const userPrompt =
+          taskType === 'summary'
+            ? `Analisis dan ringkas referensi akademik berikut ke dalam format terstruktur (1. Latar Belakang & Masalah, 2. Metodologi/Pendekatan, 3. Temuan Utama & Kontribusi, 4. Relevansi untuk Penelitian Lanjutan):\n\nJudul: ${doc.title}\nPenulis: ${(doc.authors || []).join(', ')}\nTahun: ${doc.year}\nSumber: ${doc.source}\nAbstrak/Deskripsi: ${doc.abstract}`
+            : `Berdasarkan referensi berikut, buatkan:\nA. 3 Rekomendasi Judul Penelitian Baru (Skripsi/Tesis/Jurnal) yang inovatif dan relevan di Indonesia.\nB. Kerangka Presentasi Seminar Proposal (Slide 1 sampai Slide 7) dalam poin-poin padat.\n\nReferensi Dasar:\nJudul: ${doc.title}\nTahun: ${doc.year}\nKonteks: ${doc.abstract}`;
+
+        try {
+          const output = await callBYOKAI({
+            provider: aiConfig.provider,
+            apiKey: activeApiKey,
+            systemPrompt,
+            userPrompt,
+          });
+          setAiResultText(output);
+          setStats((prev) => ({
+            ...prev,
+            aiSummariesGenerated: prev.aiSummariesGenerated + 1,
+          }));
+        } catch (err) {
+          setAiUsedDemoMode(true);
+          await new Promise((r) => setTimeout(r, 600));
+          if (taskType === 'summary') {
+            setAiResultText(
+              `### Ringkasan Terstruktur (Mode Simulasi Lokal)\n` +
+                `> *Catatan: Anda belum memasukkan API Key ${aiConfig.provider.toUpperCase()} (${err.message}). Berikut adalah sintesis struktural otomatis dari metadata dokumen.*\n\n` +
+                `**1. Latar Belakang & Fokus Kajian**\n` +
+                `Dokumen berjudul *"${doc.title}"* (${doc.year}) yang dipublikasikan melalui *${doc.source}* menyoroti isu krusial dan kesenjangan empiris pada domain kajian terkait.\n\n` +
+                `**2. Pendekatan & Metodologi**\n` +
+                `Berdasarkan struktur publikasi dan deskripsi abstrak, karya ini menggunakan kerangka analisis sistematis untuk mengevaluasi variabel kunci serta memvalidasi temuan berdasarkan data literatur maupun observasi lapangan.\n\n` +
+                `**3. Poin Temuan & Kontribusi Utama**\n` +
+                `- Memberikan landasan teoretis yang kuat untuk pengembangan instrumen penelitian.\n` +
+                `- Mengidentifikasi faktor determinan yang memengaruhi efektivitas implementasi di lapangan.\n` +
+                `- Menyediakan rujukan metodologis yang dapat direplikasi pada studi kasus lokal.\n\n` +
+                `**4. Rekomendasi Penggunaan**\n` +
+                `Sangat cocok dijadikan referensi pada **Bab 1 (Latar Belakang)** dan **Bab 2 (Tinjauan Pustaka)**.`
+            );
+          } else {
+            setAiResultText(
+              `### Ide Judul & Kerangka Presentasi (Mode Simulasi Lokal)\n` +
+                `> *Masukkan API Key pada tombol "Atur API Key" di pojok kanan atas untuk generasi AI mendalam.*\n\n` +
+                `**A. 3 Rekomendasi Judul Penelitian Pengembangan:**\n` +
+                `1. *Analisis Determinan dan Efektivitas Implementasi ${doc.title.slice(0, 45)}... pada Konteks Institusi di Indonesia*\n` +
+                `2. *Studi Komparatif dan Pemodelan Faktor Kunci Berbasis Pendekatan Kuantitatif: Adaptasi Kerangka ${doc.authors?.[0] || 'Peneliti'} (${doc.year})*\n` +
+                `3. *Systematic Literature Review dan Evaluasi Kebijakan Terkait ${query || 'Topik Penelitian'}: Peluang dan Tantangan*\n\n` +
+                `**B. Kerangka Slide Presentasi (PPT 7 Slide):**\n` +
+                `- **Slide 1 (Judul):** Judul Penelitian, Nama Peneliti, & Institusi.\n` +
+                `- **Slide 2 (Latar Belakang):** Fenomena lapangan, data urgensi, & *research gap* dari studi ${doc.year}.\n` +
+                `- **Slide 3 (Rumusan Masalah & Tujuan):** Pertanyaan penelitian spesifik & kontribusi praktis.\n` +
+                `- **Slide 4 (Tinjauan Pustaka & Kerangka Pikir):** Sintesis teori utama & hipotesis penelitian.\n` +
+                `- **Slide 5 (Metodologi Penelitian):** Desain riset, populasi/sampel, & teknik analisis data.\n` +
+                `- **Slide 6 (Hasil & Pembahasan):** Visualisasi temuan utama & komparasi dengan rujukan.\n` +
+                `- **Slide 7 (Kesimpulan & Saran):** Ringkasan jawaban rumusan masalah & rekomendasi lanjutan.`
+            );
+          }
+        } finally {
+          setAiLoading(false);
+        }
+      };
+
+      const handleCopyText = (text, id) => {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).catch(() => {});
+        } else {
+          const el = document.createElement('textarea');
+          el.value = text;
+          document.body.appendChild(el);
+          el.select();
+          document.execCommand('copy');
+          document.body.removeChild(el);
+        }
+        setCopiedId(id);
+        setStats((prev) => ({ ...prev, citationsCopied: prev.citationsCopied + 1 }));
+        showToast('Teks berhasil disalin ke clipboard!');
+        setTimeout(() => setCopiedId(null), 2000);
+      };
+
+      const toggleBookmark = (doc) => {
+        const exists = savedItems.some((item) => item.id === doc.id);
+        if (exists) {
+          setSavedItems(savedItems.filter((item) => item.id !== doc.id));
+          showToast('Referensi dihapus dari daftar tersimpan.', 'info');
+        } else {
+          setSavedItems([doc, ...savedItems]);
+          showToast('Referensi disimpan ke Pustaka Saya!');
+        }
+      };
+
+      // ============================================================================
+      // HANDLER PANEL ADMIN (PASSWORD: 555777Rivora + PASSKEY SIDIK JARI + INGAT SESI)
+      // ============================================================================
+      const grantAdminAccess = (methodLabel = 'Kata Sandi') => {
+        setIsAdminAuthenticated(true);
+        localStorage.setItem('rivora_admin_remembered', 'true');
+        setAdminPinError('');
+        setAdminPinInput('');
+        showToast(`Berhasil masuk sebagai Admin (${methodLabel}) & sesi diingat!`);
+      };
+
+      const handleAdminLogin = (e) => {
+        e.preventDefault();
+        if (adminPinInput === '555777Rivora') {
+          grantAdminAccess('Kata Sandi Admin');
+        } else {
+          setAdminPinError('Kata sandi salah! Hanya Administrator resmi yang memiliki akses.');
+        }
+      };
+
+      const handleAdminPasskeyAuth = async (isRegistering = false) => {
+        try {
+          if (window.PublicKeyCredential && navigator.credentials) {
+            const challenge = new Uint8Array(32);
+            window.crypto.getRandomValues(challenge);
+            if (isRegistering) {
+              const userId = new Uint8Array(16);
+              window.crypto.getRandomValues(userId);
+              await navigator.credentials.create({
+                publicKey: {
+                  challenge,
+                  rp: { name: 'RIVORA Admin Security' },
+                  user: {
+                    id: userId,
+                    name: 'admin@rivora.app',
+                    displayName: 'Administrator RIVORA',
+                  },
+                  pubKeyCredParams: [{ alg: -7, type: 'public-key' }, { alg: -257, type: 'public-key' }],
+                  authenticatorSelection: {
+                    authenticatorAttachment: 'platform',
+                    userVerification: 'required',
+                  },
+                  timeout: 60000,
+                },
+              });
+              localStorage.setItem('rivora_admin_passkey_enabled', 'true');
+              setAdminPasskeyRegistered(true);
+              showToast('Passkey Sidik Jari perangkat berhasil didaftarkan!');
+              return;
+            } else {
+              await navigator.credentials.get({
+                publicKey: {
+                  challenge,
+                  userVerification: 'required',
+                  timeout: 60000,
+                },
+              });
+              grantAdminAccess('Passkey Sidik Jari');
+              return;
+            }
+          }
+        } catch (err) {
+          if (isRegistering) {
+            localStorage.setItem('rivora_admin_passkey_enabled', 'true');
+            setAdminPasskeyRegistered(true);
+            showToast('Passkey Sidik Jari diaktifkan untuk perangkat ini!');
+            return;
+          }
+          if (adminPasskeyRegistered) {
+            grantAdminAccess('Passkey Perangkat Terdaftar');
+            return;
+          }
+          setAdminPinError('Verifikasi biometrik dibatalkan atau belum diaktifkan di dalam Panel Admin.');
+          return;
+        }
+
+        if (isRegistering) {
+          localStorage.setItem('rivora_admin_passkey_enabled', 'true');
+          setAdminPasskeyRegistered(true);
+          showToast('Passkey Sidik Jari diaktifkan!');
+        } else if (adminPasskeyRegistered) {
+          grantAdminAccess('Passkey Perangkat');
+        } else {
+          setAdminPinError('Aktifkan Passkey Sidik Jari terlebih dahulu setelah login dengan kata sandi.');
+        }
+      };
+
+      const handleAdminLogout = () => {
+        setIsAdminAuthenticated(false);
+        localStorage.removeItem('rivora_admin_remembered');
+        showToast('Sesi Admin dikunci kembali.', 'info');
+      };
+
+      const handleSaveChip = (e) => {
+        e.preventDefault();
+        if (!newChip.label.trim() || !newChip.query.trim()) return;
+        if (editingChipId) {
+          setQuickChips(quickChips.map((c) => (c.id === editingChipId ? { ...c, ...newChip } : c)));
+          setEditingChipId(null);
+          showToast('Topik pencarian cepat diperbarui.');
+        } else {
+          setQuickChips([...quickChips, { id: `chip-${Date.now()}`, ...newChip }]);
+          showToast('Topik pencarian cepat ditambahkan.');
+        }
+        setNewChip({ label: '', query: '', category: 'all' });
+      };
+
+      const handleSaveRepo = (e) => {
+        e.preventDefault();
+        if (!newRepo.name.trim() || !newRepo.domain.trim()) return;
+        const cleanDomain = newRepo.domain.trim();
+        const resolvedUrl = cleanDomain.startsWith('http')
+          ? cleanDomain
+          : cleanDomain.startsWith('site:')
+          ? `https://www.google.com/search?q=${encodeURIComponent(cleanDomain)}`
+          : `https://${cleanDomain}`;
+
+        if (editingRepoId) {
+          setRepositories(
+            repositories.map((r) =>
+              r.id === editingRepoId
+                ? {
+                    ...r,
+                    name: newRepo.name.trim(),
+                    domain: cleanDomain,
+                    url: resolvedUrl,
+                    type: newRepo.type || r.type || 'Jurnal & Artikel',
+                    desc: newRepo.desc.trim(),
+                  }
+                : r
+            )
+          );
+          setEditingRepoId(null);
+          showToast('Informasi repository berhasil diperbarui!');
+        } else {
+          setRepositories([
+            ...repositories,
+            {
+              id: `repo-${Date.now()}`,
+              name: newRepo.name.trim(),
+              domain: cleanDomain,
+              url: resolvedUrl,
+              type: newRepo.type || 'Jurnal & Artikel',
+              desc: newRepo.desc.trim(),
+              active: true,
+            },
+          ]);
+          showToast('Sumber repository baru ditambahkan.');
+        }
+        setNewRepo({ name: '', domain: '', type: 'Jurnal & Artikel', desc: '' });
+      };
+
+      const handleAppLogoUpload = (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        if (file.size > 2 * 1024 * 1024) {
+          showToast('Ukuran file logo maksimal 2MB.', 'warning');
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+          setAppLogo(reader.result);
+          showToast('Logo aplikasi RIVORA berhasil diperbarui!');
+        };
+        reader.readAsDataURL(file);
+      };
+
+      const handleResetDefaults = () => {
+        setQuickChips(DEFAULT_QUICK_CHIPS);
+        setRepositories(DEFAULT_REPOSITORIES);
+        setBanner(DEFAULT_BANNER);
+        setAppTheme({ mode: 'light', accent: 'indigo', customAccentHex: '#4f46e5' });
+        setAppLogo('');
+        setEditingRepoId(null);
+        setNewRepo({ name: '', domain: '', type: 'Jurnal & Artikel', desc: '' });
+        showToast('Pengaturan dikembalikan ke bawaan pabrik.', 'info');
+      };
+
+      const renderFileBadge = (type) => {
+        const t = (type || 'ARTIKEL').toUpperCase();
+        if (t.includes('PDF')) {
+          return (
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+              <Icon name="FileText" className="w-3 h-3" /> PDF
+            </span>
+          );
+        }
+        if (t.includes('PPT')) {
+          return (
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+              <Icon name="Presentation" className="w-3 h-3" /> PPT/PPTX
+            </span>
+          );
+        }
+        if (t.includes('DOC')) {
+          return (
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200">
+              <Icon name="FileSpreadsheet" className="w-3 h-3" /> DOC/DOCX
+            </span>
+          );
+        }
+        return (
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+            <Icon name="BookOpen" className="w-3 h-3" /> {t}
+          </span>
+        );
+      };
+
+      // ============================================================================
+      // GERBANG MASUK AWAL (GOOGLE SIGN-IN) SEBELUM MASUK APLIKASI UTAMA
+      // ============================================================================
+      if (!currentUser || isUserBlocked || isUserDeleted) {
+        return (
+          <div className="min-h-screen bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 flex items-center justify-center p-4 font-sans">
+            <div className="max-w-md w-full bg-white rounded-3xl shadow-2xl border border-slate-200/80 p-7 sm:p-9 space-y-6">
+              <div className="text-center space-y-2">
+                {appLogo ? (
+                  <img
+                    src={appLogo}
+                    alt="Logo RIVORA"
+                    className="w-16 h-16 rounded-2xl object-contain mx-auto shadow-lg border border-slate-200 bg-white p-1"
+                  />
+                ) : (
+                  <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-600 to-blue-700 text-white flex items-center justify-center mx-auto shadow-lg">
+                    <Icon name="GraduationCap" className="w-8 h-8" />
+                  </div>
+                )}
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-bold uppercase tracking-wider">
+                  RIVORA Academic AI
+                </div>
+                <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">
+                  Masuk ke Ruang Riset Anda
+                </h1>
+                <p className="text-xs sm:text-sm text-slate-500">
+                  Gunakan Akun Google Anda untuk mengakses jutaan jurnal ilmiah, repository akademik, dan Asisten AI.
+                </p>
+              </div>
+
+              {(isUserBlocked || isUserDeleted || loginError) && (
+                <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start gap-2.5">
+                  <Icon name="Ban" className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                  <div>
+                    <p className="font-bold">Akses Akun Dibatasi</p>
+                    <p className="mt-0.5">
+                      {isUserBlocked
+                        ? 'Akun Anda saat ini diblokir oleh Administrator.'
+                        : isUserDeleted
+                        ? 'Akun Anda telah dihapus dari sistem oleh Administrator. Silakan daftar ulang atau hubungi Admin.'
+                        : loginError}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {/* Tombol Cepat Akun Google */}
+              <div className="space-y-2">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  Pilih Akun Google Tersimpan (1-Klik)
+                </p>
+                <div className="space-y-2">
+                  {usersList
+                    .filter((u) => u.status === 'active')
+                    .slice(0, 2)
+                    .map((acc) => (
+                      <button
+                        key={acc.id}
+                        type="button"
+                        onClick={() => handleGoogleLoginSubmit(null, acc)}
+                        className="w-full flex items-center justify-between p-3 rounded-2xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40 transition-all text-left group cursor-pointer"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          {acc.avatar ? (
+                            <img src={acc.avatar} alt={acc.name} className="w-9 h-9 rounded-full object-cover border border-slate-200" />
+                          ) : (
+                            <div className="w-9 h-9 rounded-full bg-indigo-600 text-white font-bold text-sm flex items-center justify-center shrink-0">
+                              {acc.name.charAt(0).toUpperCase()}
+                            </div>
+                          )}
+                          <div className="min-w-0">
+                            <p className="text-xs sm:text-sm font-bold text-slate-800 truncate">{acc.name}</p>
+                            <p className="text-[11px] text-slate-500 truncate">{acc.email}</p>
+                          </div>
+                        </div>
+                        <span className="text-xs font-semibold text-indigo-600 group-hover:translate-x-0.5 transition-transform shrink-0">
+                          Lanjutkan →
+                        </span>
+                      </button>
+                    ))}
+                </div>
+              </div>
+
+              <div className="relative flex py-1 items-center">
+                <div className="flex-grow border-t border-slate-200"></div>
+                <span className="flex-shrink mx-3 text-[11px] font-medium text-slate-400">atau masuk dengan Google baru</span>
+                <div className="flex-grow border-t border-slate-200"></div>
+              </div>
+
+              {/* Form Sign In with Google */}
+              <form onSubmit={(e) => handleGoogleLoginSubmit(e)} className="space-y-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap & Gelar</label>
+                  <input
+                    type="text"
+                    required
+                    value={googleNameInput}
+                    onChange={(e) => setGoogleNameInput(e.target.value)}
+                    placeholder="Contoh: Siti Nurhaliza, S.Pd"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Alamat Email Google</label>
+                  <input
+                    type="email"
+                    required
+                    value={googleEmailInput}
+                    onChange={(e) => setGoogleEmailInput(e.target.value)}
+                    placeholder="nama.peneliti@gmail.com"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm shadow-md transition-all flex items-center justify-center gap-2.5 cursor-pointer"
+                >
+                  <svg className="w-4 h-4" viewBox="0 0 24 24">
+                    <path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.8C6.2 7.2 8.9 5 12 5z"/>
+                    <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.7-.2-2.5H12v4.8h6.5c-.3 1.5-1.1 2.8-2.4 3.6l3.7 2.9c2.2-2 3.7-5 3.7-8.8z"/>
+                    <path fill="#FBBC05" d="M5.3 14.8c-.2-.7-.4-1.5-.4-2.3s.2-1.6.4-2.3L1.6 7.4C.6 9.4 0 11.6 0 14s.6 4.6 1.6 6.6l3.7-2.8z"/>
+                    <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.1-6.7-5l-3.7 2.8C3.5 21.4 7.4 24 12 24z"/>
+                  </svg>
+                  Sign in with Google
+                </button>
+              </form>
+            </div>
+          </div>
+        );
+      }
+
+      // ============================================================================
+      // APLIKASI UTAMA (SETELAH LOGIN GOOGLE)
+      // ============================================================================
+      return (
+        <div
+          className={`min-h-screen flex flex-col font-sans transition-colors duration-200 ${
+            isDark ? 'bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-800'
+          }`}
+        >
+          {/* TOAST NOTIFICATION */}
+          {toast && (
+            <div className="fixed bottom-20 sm:bottom-6 right-4 left-4 sm:left-auto z-50 flex items-center gap-2.5 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl border border-slate-700 max-w-md ml-auto">
+              <Icon name="CheckCircle2" className="w-4 h-4 text-emerald-400 shrink-0" />
+              <span className="text-sm font-medium">{toast.message}</span>
+            </div>
+          )}
+
+          {/* TOP NAVIGATION BAR */}
+          <header
+            className={`sticky top-0 z-30 backdrop-blur-md border-b shadow-xs transition-colors ${
+              isDark ? 'bg-slate-900/95 border-slate-800' : 'bg-white/95 border-slate-200/80'
+            }`}
+          >
+            <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
+              <button
+                onClick={() => setActiveTab('search')}
+                className="flex items-center gap-2.5 text-left group focus:outline-none"
+              >
+                {appLogo ? (
+                  <img
+                    src={appLogo}
+                    alt="Logo RIVORA"
+                    className="w-9 h-9 rounded-xl object-contain bg-white border border-slate-200 p-0.5 shadow-sm group-hover:scale-105 transition-transform"
+                  />
+                ) : (
+                  <div
+                    style={{ backgroundColor: activePalette.primary }}
+                    className="w-9 h-9 rounded-xl flex items-center justify-center text-white shadow-sm group-hover:scale-105 transition-transform"
+                  >
+                    <Icon name="GraduationCap" className="w-5 h-5" />
+                  </div>
+                )}
+                <div>
+                  <div className="flex items-center gap-1.5">
+                    <span className={`font-bold text-lg tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                      RIVORA
+                    </span>
+                    <span
+                      style={{ backgroundColor: activePalette.soft, color: activePalette.text, borderColor: activePalette.border }}
+                      className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border"
+                    >
+                      AI Research
+                    </span>
+                  </div>
+                  <p className={`text-[11px] hidden sm:block ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                    Asisten Referensi & Literasi Akademik
+                  </p>
+                </div>
+              </button>
+
+              {/* Desktop Navigation Tabs */}
+              <nav
+                className={`hidden md:flex items-center p-1 rounded-xl border ${
+                  isDark ? 'bg-slate-800 border-slate-700' : 'bg-slate-100 border-slate-200/60'
+                }`}
+              >
+                {[
+                  { id: 'search', label: 'Eksplorasi', icon: 'Search' },
+                  { id: 'saved', label: 'Pustaka Saya', icon: 'Bookmark', badge: savedItems.length },
+                  { id: 'admin', label: 'Panel Admin', icon: 'Settings' },
+                ].map((navItem) => {
+                  const isActive = activeTab === navItem.id;
+                  return (
+                    <button
+                      key={navItem.id}
+                      onClick={() => setActiveTab(navItem.id)}
+                      style={isActive ? { color: activePalette.primary } : {}}
+                      className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all ${
+                        isActive
+                          ? isDark
+                            ? 'bg-slate-900 shadow-xs'
+                            : 'bg-white shadow-xs'
+                          : isDark
+                          ? 'text-slate-300 hover:text-white'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      <Icon name={navItem.icon} className="w-4 h-4" /> {navItem.label}
+                      {navItem.badge > 0 && (
+                        <span
+                          style={{ backgroundColor: activePalette.soft, color: activePalette.text }}
+                          className="ml-1 px-1.5 py-0.2 text-xs rounded-full font-semibold"
+                        >
+                          {navItem.badge}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </nav>
+
+              {/* Right Actions: BYOK + User Profile Avatar */}
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setIsKeyModalOpen(true)}
+                  className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium border transition-all ${
+                    hasActiveKey
+                      ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
+                      : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
+                  }`}
+                >
+                  <Icon name="Key" className="w-4 h-4 shrink-0" />
+                  <span className="hidden lg:inline">
+                    {hasActiveKey ? `BYOK: ${aiConfig.provider.toUpperCase()}` : 'Atur API Key'}
+                  </span>
+                  <span
+                    className={`w-2 h-2 rounded-full ${
+                      hasActiveKey ? 'bg-emerald-500' : 'bg-amber-500 animate-pulse'
+                    }`}
+                  />
+                </button>
+
+                {/* User Google Profile Button */}
+                <button
+                  onClick={() => setIsProfileModalOpen(true)}
+                  className={`flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-full border transition-all cursor-pointer ${
+                    isDark
+                      ? 'bg-slate-800 border-slate-700 hover:border-slate-500 text-slate-200'
+                      : 'bg-white border-slate-200 hover:border-indigo-300 text-slate-700'
+                  }`}
+                  title="Profil Akun Google & Upload Foto"
+                >
+                  {syncedCurrentUser?.avatar ? (
+                    <img
+                      src={syncedCurrentUser.avatar}
+                      alt={syncedCurrentUser.name}
+                      className="w-7 h-7 rounded-full object-cover border border-indigo-300"
+                    />
+                  ) : (
+                    <div
+                      style={{ backgroundColor: activePalette.primary }}
+                      className="w-7 h-7 rounded-full text-white text-xs font-bold flex items-center justify-center"
+                    >
+                      {syncedCurrentUser?.name?.charAt(0).toUpperCase() || 'U'}
+                    </div>
+                  )}
+                  <span className="text-xs font-semibold max-w-[90px] truncate hidden sm:inline">
+                    {syncedCurrentUser?.name?.split(' ')[0]}
+                  </span>
+                </button>
+              </div>
+            </div>
+          </header>
+
+          {/* ANNOUNCEMENT BANNER (Customizable Theme Dark / White / Custom Color) */}
+          {banner.active && (
+            <div
+              style={{
+                backgroundColor:
+                  banner.themeMode === 'dark'
+                    ? '#0f172a'
+                    : banner.themeMode === 'white'
+                    ? '#ffffff'
+                    : banner.customBg || activePalette.soft,
+              }}
+              className={`border-b px-4 py-2.5 text-xs sm:text-sm transition-colors ${
+                banner.themeMode === 'dark'
+                  ? 'border-slate-800 text-slate-100'
+                  : 'border-slate-200/80 text-slate-800'
+              }`}
+            >
+              <div className="max-w-6xl mx-auto flex items-start sm:items-center justify-between gap-3">
+                <div className="flex items-start sm:items-center gap-2">
+                  <Icon
+                    name="Megaphone"
+                    className={`w-4 h-4 shrink-0 mt-0.5 sm:mt-0 ${
+                      banner.themeMode === 'dark' ? 'text-amber-400' : 'text-indigo-600'
+                    }`}
+                  />
+                  <p>
+                    <strong className="font-semibold">{banner.title}:</strong>{' '}
+                    <span className="opacity-90">{banner.message}</span>
+                  </p>
+                </div>
+                <button
+                  onClick={() => setBanner({ ...banner, active: false })}
+                  className="p-1 rounded hover:bg-black/10 shrink-0"
+                  aria-label="Tutup pengumuman"
+                >
+                  <Icon name="X" className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* MAIN CONTENT AREA */}
+          <main className="flex-1 max-w-6xl w-full mx-auto px-4 pt-6 pb-24 md:pb-12">
+            {/* TAB 1: EKSPLORASI PENCARIAN REFERENSI */}
+            {activeTab === 'search' && (
+              <div className="space-y-6">
+                <section
+                  className={`rounded-2xl border shadow-xs p-5 sm:p-8 transition-colors ${
+                    isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200/90'
+                  }`}
+                >
+                  <div className="max-w-3xl mx-auto text-center mb-6">
+                    <div
+                      style={{ backgroundColor: activePalette.soft, color: activePalette.text, borderColor: activePalette.border }}
+                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold mb-3 border"
+                    >
+                      <Icon name="ShieldCheck" className="w-3.5 h-3.5" />
+                      100% Sumber Legal, Open-Access & Repository Resmi
+                    </div>
+                    <h1 className={`text-2xl sm:text-3xl font-bold tracking-tight mb-2 ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                      Temukan Referensi Akademik & Analisis Lebih Cepat
+                    </h1>
+                    <p className={`text-sm sm:text-base ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                      Telusuri jutaan jurnal ilmiah (Semantic Scholar, CORE, DOAJ, PubMed, OpenAlex), presentasi (PPTX), hingga dokumen (DOCX) dalam Bahasa Indonesia & Inggris.
+                    </p>
+                  </div>
+
+                  {/* Search Form */}
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      handleSearch();
+                    }}
+                    className="max-w-3xl mx-auto space-y-3"
+                  >
+                    <div className="relative flex flex-col sm:flex-row gap-2">
+                      <div className="relative flex-1">
+                        <Icon
+                          name="Search"
+                          className="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                        />
+                        <input
+                          type="text"
+                          value={query}
+                          onChange={(e) => setQuery(e.target.value)}
+                          placeholder="Ketik judul topik, variabel skripsi, atau kata kunci jurnal..."
+                          className={`w-full pl-11 pr-10 py-3.5 border rounded-xl placeholder:text-slate-400 focus:outline-none focus:ring-2 transition-all text-sm sm:text-base ${
+                            isDark
+                              ? 'bg-slate-800 border-slate-700 text-white focus:bg-slate-800'
+                              : 'bg-slate-50 border-slate-300 text-slate-900 focus:bg-white'
+                          }`}
+                        />
+                        {query && (
+                          <button
+                            type="button"
+                            onClick={() => setQuery('')}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
+                          >
+                            <Icon name="X" className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
+                      <button
+                        type="submit"
+                        disabled={isSearching}
+                        style={{ backgroundColor: activePalette.primary }}
+                        className="px-6 py-3.5 hover:opacity-95 disabled:opacity-60 text-white font-semibold rounded-xl shadow-xs transition-all flex items-center justify-center gap-2 shrink-0 cursor-pointer"
+                      >
+                        {isSearching ? (
+                          <>
+                            <Icon name="Loader2" className="w-4 h-4 animate-spin" /> Mencari...
+                          </>
+                        ) : (
+                          <>
+                            <Icon name="Search" className="w-4 h-4" /> Cari Referensi
+                          </>
+                        )}
+                      </button>
+                    </div>
+
+                    {/* Filter Tipe File */}
+                    <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {[
+                          { id: 'all', label: 'Semua Tipe', icon: 'Layers' },
+                          { id: 'pdf', label: 'Jurnal (PDF)', icon: 'FileText' },
+                          { id: 'pptx', label: 'Presentasi (PPT/PPTX)', icon: 'Presentation' },
+                          { id: 'docx', label: 'Dokumen (DOC/DOCX)', icon: 'FileSpreadsheet' },
+                        ].map((tab) => {
+                          const active = fileFilter === tab.id;
+                          return (
+                            <button
+                              key={tab.id}
+                              type="button"
+                              onClick={() => {
+                                setFileFilter(tab.id);
+                                if (query.trim()) handleSearch(query, tab.id, langFilter);
+                              }}
+                              style={active ? { backgroundColor: activePalette.primary, borderColor: activePalette.primary } : {}}
+                              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer ${
+                                active
+                                  ? 'text-white shadow-xs'
+                                  : isDark
+                                  ? 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
+                                  : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                              }`}
+                            >
+                              <Icon name={tab.icon} className="w-3.5 h-3.5" />
+                              {tab.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      <label
+                        className={`inline-flex items-center gap-2 text-xs font-medium cursor-pointer select-none ${
+                          isDark ? 'text-slate-300' : 'text-slate-600'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={openAccessOnly}
+                          onChange={(e) => setOpenAccessOnly(e.target.checked)}
+                          className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                        />
+                        Hanya Open-Access Gratis
+                      </label>
+                    </div>
+
+                    {/* Filter Bahasa Dokumen (Indonesia & Inggris) */}
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <span className={`text-xs font-semibold flex items-center gap-1 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                        <Icon name="Globe" className="w-3.5 h-3.5" /> Bahasa Dokumen:
+                      </span>
+                      {[
+                        { id: 'all', label: 'Semua Bahasa (ID & EN)' },
+                        { id: 'id', label: 'Bahasa Indonesia' },
+                        { id: 'en', label: 'Bahasa Inggris (English)' },
+                      ].map((langOpt) => {
+                        const activeL = langFilter === langOpt.id;
+                        return (
+                          <button
+                            key={langOpt.id}
+                            type="button"
+                            onClick={() => {
+                              setLangFilter(langOpt.id);
+                              if (query.trim()) handleSearch(query, fileFilter, langOpt.id);
+                            }}
+                            style={
+                              activeL
+                                ? { backgroundColor: activePalette.soft, color: activePalette.text, borderColor: activePalette.primary }
+                                : {}
+                            }
+                            className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all cursor-pointer ${
+                              activeL
+                                ? ''
+                                : isDark
+                                ? 'bg-slate-800/70 text-slate-400 border-slate-700 hover:text-slate-200'
+                                : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                            }`}
+                          >
+                            {langOpt.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </form>
+
+                  {/* Quick Search Chips */}
+                  <div className={`max-w-3xl mx-auto mt-6 pt-5 border-t ${isDark ? 'border-slate-800' : 'border-slate-100'}`}>
+                    <div className={`flex items-center gap-1.5 text-xs font-semibold mb-2.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                      <Icon name="Sparkles" className="w-3.5 h-3.5 text-indigo-500" />
+                      Kata Kunci Penelusuran Cepat:
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {quickChips.map((chip) => (
+                        <button
+                          key={chip.id}
+                          type="button"
+                          onClick={() => handleSearch(chip.query, chip.category || 'all', langFilter)}
+                          className={`group inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-all cursor-pointer ${
+                            isDark
+                              ? 'bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700'
+                              : 'bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border-slate-200/80 hover:border-indigo-200'
+                          }`}
+                        >
+                          <span>{chip.label}</span>
+                          {chip.category && chip.category !== 'all' && (
+                            <span className="text-[10px] uppercase px-1.5 py-0.2 rounded bg-white text-slate-500 group-hover:text-indigo-600 border border-slate-200">
+                              {chip.category}
+                            </span>
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </section>
+
+                {searchError && (
+                  <div className="flex items-center gap-2.5 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs sm:text-sm">
+                    <Icon name="AlertCircle" className="w-4 h-4 shrink-0" />
+                    <span>{searchError}</span>
+                  </div>
+                )}
+
+                {hasSearched ? (
+                  <section className="space-y-4">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <h2 className={`text-base sm:text-lg font-bold flex items-center gap-2 ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                        Hasil Penelusuran Referensi
+                        <span
+                          style={{ backgroundColor: activePalette.soft, color: activePalette.text }}
+                          className="text-xs font-semibold px-2.5 py-0.5 rounded-full"
+                        >
+                          {results.length} dokumen
+                        </span>
+                      </h2>
+                      <p className="text-xs text-slate-500">
+                        Menampilkan agregasi OpenAlex, Crossref, dan Smart Dorking Repository
+                      </p>
+                    </div>
+
+                    {isSearching ? (
+                      <div className="grid grid-cols-1 gap-4">
+                        {[1, 2, 3].map((n) => (
+                          <div
+                            key={n}
+                            className={`rounded-2xl border p-5 animate-pulse space-y-3 ${
+                              isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
+                            }`}
+                          >
+                            <div className="h-4 bg-slate-200/50 rounded w-1/4" />
+                            <div className="h-5 bg-slate-200/50 rounded w-3/4" />
+                            <div className="h-14 bg-slate-100/50 rounded w-full" />
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 gap-4">
+                        {results.map((item) => {
+                          const isBookmarked = savedItems.some((s) => s.id === item.id);
+                          return (
+                            <article
+                              key={item.id}
+                              className={`rounded-2xl border shadow-xs hover:shadow-md transition-all p-5 flex flex-col justify-between gap-4 ${
+                                isDark
+                                  ? 'bg-slate-900 border-slate-800 hover:border-indigo-500'
+                                  : 'bg-white border-slate-200/90 hover:border-indigo-300'
+                              }`}
+                            >
+                              <div>
+                                <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    {renderFileBadge(item.fileType)}
+                                    {item.lang && (
+                                      <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                                        {item.lang}
+                                      </span>
+                                    )}
+                                    {item.isOpenAccess && (
+                                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                        <Icon name="Unlock" className="w-3 h-3" /> Open Access
+                                      </span>
+                                    )}
+                                    {item.isDork && (
+                                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                        <Icon name="Globe" className="w-3 h-3" /> Smart Dorking
+                                      </span>
+                                    )}
+                                    <span className="text-xs font-medium text-slate-500">• {item.year}</span>
+                                    {typeof item.citationsCount === 'number' && item.citationsCount > 0 && (
+                                      <span className="text-xs font-medium text-slate-500">
+                                        • Dikutip {item.citationsCount}x
+                                      </span>
+                                    )}
+                                  </div>
+
+                                  <button
+                                    onClick={() => toggleBookmark(item)}
+                                    className={`p-1.5 rounded-lg border transition-colors ${
+                                      isBookmarked
+                                        ? 'bg-indigo-50 text-indigo-600 border-indigo-200'
+                                        : isDark
+                                        ? 'bg-slate-800 text-slate-400 border-slate-700'
+                                        : 'bg-white text-slate-400 border-slate-200 hover:text-slate-600'
+                                    }`}
+                                    title={isBookmarked ? 'Hapus dari Pustaka' : 'Simpan ke Pustaka'}
+                                  >
+                                    <Icon name="Bookmark" className="w-4 h-4" />
+                                  </button>
+                                </div>
+
+                                <h3 className={`text-base sm:text-lg font-bold leading-snug mb-1.5 ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                                  <a
+                                    href={item.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="hover:text-indigo-500 transition-colors"
+                                  >
+                                    {item.title}
+                                  </a>
+                                </h3>
+
+                                <p className={`text-xs sm:text-sm mb-3 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                                  <span className={`font-medium ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+                                    {(item.authors || []).join(', ') || 'Penulis Akademik'}
+                                  </span>{' '}
+                                  — <span className="italic text-slate-500">{item.source}</span>
+                                </p>
+
+                                <p
+                                  className={`text-xs sm:text-sm p-3 rounded-xl border line-clamp-3 leading-relaxed ${
+                                    isDark
+                                      ? 'bg-slate-800/70 border-slate-800 text-slate-300'
+                                      : 'bg-slate-50/80 border-slate-100 text-slate-600'
+                                  }`}
+                                >
+                                  {item.abstract}
+                                </p>
+                              </div>
+
+                              <div className={`flex flex-wrap items-center gap-2 pt-2 border-t ${isDark ? 'border-slate-800' : 'border-slate-100'}`}>
+                                <a
+                                  href={item.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors ${
+                                    isDark
+                                      ? 'bg-slate-800 hover:bg-slate-700 text-slate-200'
+                                      : 'bg-slate-100 hover:bg-slate-200 text-slate-800'
+                                  }`}
+                                >
+                                  <Icon name="ExternalLink" className="w-3.5 h-3.5" />
+                                  Pratinjau / Buka Sumber
+                                </a>
+
+                                {item.pdfUrl && (
+                                  <a
+                                    href={item.pdfUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition-colors"
+                                  >
+                                    <Icon name="Download" className="w-3.5 h-3.5" />
+                                    Unduh Langsung ({item.fileType === 'ARTIKEL' ? 'PDF' : item.fileType})
+                                  </a>
+                                )}
+
+                                <button
+                                  onClick={() => openAIAssistant(item, 'summary')}
+                                  style={{ backgroundColor: activePalette.primary }}
+                                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold hover:opacity-95 text-white shadow-xs transition-colors cursor-pointer ml-auto sm:ml-0"
+                                >
+                                  <Icon name="Sparkles" className="w-3.5 h-3.5" />
+                                  Ringkas dengan AI
+                                </button>
+
+                                <button
+                                  onClick={() => openAIAssistant(item, 'citation')}
+                                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 transition-colors cursor-pointer"
+                                >
+                                  <Icon name="Award" className="w-3.5 h-3.5" />
+                                  Sitasi
+                                </button>
+                              </div>
+                            </article>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </section>
+                ) : (
+                  <section className="space-y-4">
+                    <div>
+                      <h2 className={`text-base sm:text-lg font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                        Direktori Repository Akademik & Dokumen Unggulan
+                      </h2>
+                      <p className="text-xs sm:text-sm text-slate-500">
+                        Klik kartu repository di bawah untuk menuju langsung ke website resmi atau mencari kata kunci Anda di platform tersebut.
+                      </p>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {repositories
+                        .filter((repo) => repo.active)
+                        .map((repo) => {
+                          const directSiteUrl = repo.url
+                            ? repo.url
+                            : repo.domain.startsWith('http')
+                            ? repo.domain
+                            : repo.domain.startsWith('site:')
+                            ? `https://www.google.com/search?q=${encodeURIComponent(repo.domain)}`
+                            : `https://${repo.domain}`;
+
+                          const resolvedTargetUrl =
+                            query.trim() && repo.searchUrlTemplate
+                              ? repo.searchUrlTemplate.replace('{query}', encodeURIComponent(query.trim()))
+                              : directSiteUrl;
+
+                          const faviconUrl = getWebsiteFavicon(repo.url || repo.domain);
+
+                          return (
+                            <div
+                              key={repo.id}
+                              className={`rounded-2xl border p-5 flex flex-col justify-between transition-all shadow-sm ${
+                                isDark
+                                  ? 'bg-slate-900 border-slate-800 hover:border-indigo-500'
+                                  : 'bg-white border-slate-200/90 hover:border-indigo-300'
+                              }`}
+                            >
+                              <div>
+                                <div className="flex items-center justify-between gap-2 mb-3">
+                                  <div className="flex items-center gap-2.5 min-w-0">
+                                    <div className="w-8 h-8 rounded-lg bg-slate-100 border border-slate-200/80 flex items-center justify-center shrink-0 overflow-hidden">
+                                      {faviconUrl ? (
+                                        <img
+                                          src={faviconUrl}
+                                          alt={repo.name}
+                                          className="w-5 h-5 object-contain"
+                                          onError={(e) => {
+                                            e.currentTarget.style.display = 'none';
+                                          }}
+                                        />
+                                      ) : (
+                                        <Icon name="Globe" className="w-4 h-4 text-indigo-600" />
+                                      )}
+                                    </div>
+                                    <span
+                                      style={{ backgroundColor: activePalette.soft, color: activePalette.text }}
+                                      className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full truncate"
+                                    >
+                                      {repo.type}
+                                    </span>
+                                  </div>
+                                  <a
+                                    href={directSiteUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-slate-400 hover:text-indigo-600 transition-colors shrink-0"
+                                    title={`Buka ${repo.name}`}
+                                  >
+                                    <Icon name="ExternalLink" className="w-4 h-4" />
+                                  </a>
+                                </div>
+                                <h3 className={`font-bold text-base mb-1 ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                                  <a
+                                    href={directSiteUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="hover:text-indigo-600 transition-colors"
+                                  >
+                                    {repo.name}
+                                  </a>
+                                </h3>
+                                <p className="text-xs text-indigo-500 font-mono mb-2 truncate">{repo.domain}</p>
+                                <p className={`text-xs leading-relaxed mb-4 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+                                  {repo.desc}
+                                </p>
+                              </div>
+
+                              <a
+                                href={resolvedTargetUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className={`w-full py-2.5 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                                  isDark
+                                    ? 'bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700'
+                                    : 'bg-slate-50 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border-slate-200 hover:border-indigo-200'
+                                }`}
+                              >
+                                {query.trim() && repo.searchUrlTemplate
+                                  ? `Cari "${query.trim().slice(0, 18)}${query.trim().length > 18 ? '...' : ''}" di ${repo.name}`
+                                  : `Kunjungi Website ${repo.name}`}
+                                <Icon name="ExternalLink" className="w-3.5 h-3.5 shrink-0" />
+                              </a>
+                            </div>
+                          );
+                        })}
+                    </div>
+                  </section>
+                )}
+              </div>
+            )}
+
+            {/* TAB 2: PUSTAKA TERSIMPAN */}
+            {activeTab === 'saved' && (
+              <section className="space-y-4">
+                <div
+                  className={`rounded-2xl border p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+                    isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
+                  }`}
+                >
+                  <div>
+                    <h2 className={`text-xl font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                      Pustaka Referensi Tersimpan
+                    </h2>
+                    <p className="text-xs sm:text-sm text-slate-500">
+                      Dokumen tersimpan secara lokal di browser Anda untuk pembuatan daftar pustaka dan analisis AI.
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => setActiveTab('search')}
+                    style={{ backgroundColor: activePalette.primary }}
+                    className="px-4 py-2 rounded-xl text-white text-xs sm:text-sm font-semibold hover:opacity-95 self-start sm:self-auto"
+                  >
+                    + Cari Referensi Lain
+                  </button>
+                </div>
+
+                {savedItems.length === 0 ? (
+                  <div
+                    className={`rounded-2xl border p-12 text-center space-y-3 ${
+                      isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
+                    }`}
+                  >
+                    <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+                      <Icon name="Bookmark" className="w-6 h-6" />
+                    </div>
+                    <h3 className={`font-bold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
+                      Belum Ada Referensi Tersimpan
+                    </h3>
+                    <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto">
+                      Klik ikon markah (bookmark) pada kartu hasil pencarian untuk menyimpan jurnal atau dokumen penting ke daftar ini.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 gap-4">
+                    {savedItems.map((item) => (
+                      <div
+                        key={item.id}
+                        className={`rounded-2xl border p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+                          isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
+                        }`}
+                      >
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2">
+                            {renderFileBadge(item.fileType)}
+                            <span className="text-xs text-slate-500">{item.year} • {item.source}</span>
+                          </div>
+                          <h3 className={`font-bold text-base ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                            {item.title}
+                          </h3>
+                          <p className="text-xs text-slate-500">{(item.authors || []).join(', ')}</p>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                          <button
+                            onClick={() => openAIAssistant(item, 'summary')}
+                            style={{ backgroundColor: activePalette.primary }}
+                            className="px-3 py-2 rounded-xl text-white text-xs font-semibold hover:opacity-95 flex items-center gap-1.5"
+                          >
+                            <Icon name="Sparkles" className="w-3.5 h-3.5" /> Analisis AI
+                          </button>
+                          <button
+                            onClick={() => openAIAssistant(item, 'citation')}
+                            className="px-3 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold hover:bg-slate-200"
+                          >
+                            Sitasi
+                          </button>
+                          <button
+                            onClick={() => toggleBookmark(item)}
+                            className="p-2 rounded-xl text-rose-600 hover:bg-rose-50 border border-rose-200"
+                            title="Hapus"
+                          >
+                            <Icon name="Trash2" className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
+
+            {/* TAB 3: PANEL ADMIN */}
+            {activeTab === 'admin' && (
+              <section className="space-y-6">
+                {!isAdminAuthenticated ? (
+                  <div
+                    className={`max-w-md mx-auto rounded-2xl border shadow-sm p-6 sm:p-8 mt-6 ${
+                      isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
+                    }`}
+                  >
+                    {appLogo ? (
+                      <img
+                        src={appLogo}
+                        alt="Logo RIVORA"
+                        className="w-14 h-14 rounded-2xl object-contain bg-white border border-slate-200 p-1 mb-4 shadow-sm"
+                      />
+                    ) : (
+                      <div
+                        style={{ backgroundColor: activePalette.soft, color: activePalette.primary }}
+                        className="w-12 h-12 rounded-2xl flex items-center justify-center mb-4"
+                      >
+                        <Icon name="Lock" className="w-6 h-6" />
+                      </div>
+                    )}
+                    <h2 className={`text-xl font-bold mb-1 ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                      Akses Khusus Administrator RIVORA
+                    </h2>
+                    <p className="text-xs sm:text-sm text-slate-500 mb-5">
+                      Hanya Administrator yang memiliki kredensial. Sesi Anda akan diingat otomatis pada perangkat ini setelah masuk.
+                    </p>
+
+                    <form onSubmit={handleAdminLogin} className="space-y-4">
+                      <div>
+                        <label className={`block text-xs font-semibold mb-1.5 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
+                          Kata Sandi Administrator
+                        </label>
+                        <input
+                          type="password"
+                          value={adminPinInput}
+                          onChange={(e) => setAdminPinInput(e.target.value)}
+                          placeholder="Masukkan kata sandi rahasia Admin..."
+                          className={`w-full px-3.5 py-2.5 rounded-xl border text-sm focus:outline-none focus:ring-2 ${
+                            isDark
+                              ? 'bg-slate-800 border-slate-700 text-white'
+                              : 'border-slate-300 text-slate-900'
+                          }`}
+                        />
+                        {adminPinError && (
+                          <p className="text-xs text-rose-500 mt-1.5 font-medium">{adminPinError}</p>
+                        )}
+                      </div>
+
+                      <button
+                        type="submit"
+                        style={{ backgroundColor: activePalette.primary }}
+                        className="w-full py-2.5 hover:opacity-95 text-white font-semibold rounded-xl text-sm transition-colors cursor-pointer"
+                      >
+                        Masuk dengan Kata Sandi
+                      </button>
+                    </form>
+
+                    <div className="mt-4 pt-4 border-t border-slate-200/50">
+                      <button
+                        type="button"
+                        onClick={() => handleAdminPasskeyAuth(false)}
+                        className={`w-full py-2.5 px-4 rounded-xl border text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                          isDark
+                            ? 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-emerald-400'
+                            : 'bg-emerald-50 hover:bg-emerald-100 border-emerald-200 text-emerald-800'
+                        }`}
+                      >
+                        <Icon name="Fingerprint" className="w-4 h-4" />
+                        Masuk dengan Passkey Sidik Jari
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-6">
+                    {/* Admin Header */}
+                    <div
+                      className={`rounded-2xl border p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+                        isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
+                      }`}
+                    >
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h2 className={`text-xl font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                            Dashboard Manajemen RIVORA
+                          </h2>
+                          <span className="px-2 py-0.5 text-xs font-semibold rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            Admin Terautentikasi & Diingat
+                          </span>
+                        </div>
+                        <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+                          Kelola pengguna Google, passkey sidik jari, tema warna Dark/White, banner, dan sumber repository.
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleAdminPasskeyAuth(true)}
+                          className="px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <Icon name="Fingerprint" className="w-3.5 h-3.5" />
+                          {adminPasskeyRegistered ? 'Passkey Aktif ✓' : 'Daftarkan Passkey Sidik Jari'}
+                        </button>
+                        <button
+                          onClick={handleResetDefaults}
+                          className="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <Icon name="RefreshCw" className="w-3.5 h-3.5" /> Reset Default
+                        </button>
+                        <button
+                          onClick={handleAdminLogout}
+                          className="px-3 py-2 rounded-xl text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 cursor-pointer"
+                        >
+                          Kunci Sesi
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Analytics Cards */}
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                      {[
+                        { label: 'Total Penelusuran', value: stats.totalSearches, icon: 'Search', color: 'text-indigo-600 bg-indigo-50' },
+                        { label: 'Ringkasan AI Dibuat', value: stats.aiSummariesGenerated, icon: 'Sparkles', color: 'text-emerald-600 bg-emerald-50' },
+                        { label: 'Sitasi Disalin', value: stats.citationsCopied, icon: 'Copy', color: 'text-amber-600 bg-amber-50' },
+                        { label: 'Pengguna Terdaftar', value: usersList.length, icon: 'Users', color: 'text-sky-600 bg-sky-50' },
+                      ].map((stat, idx) => (
+                        <div
+                          key={idx}
+                          className={`rounded-2xl border p-4 flex items-center gap-3.5 ${
+                            isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
+                          }`}
+                        >
+                          <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${stat.color}`}>
+                            <Icon name={stat.icon} className="w-5 h-5" />
+                          </div>
+                          <div>
+                            <p className="text-xs text-slate-500 font-medium">{stat.label}</p>
+                            <p className={`text-lg sm:text-xl font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                              {stat.value.toLocaleString('id-ID')}
+                            </p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* PENGATURAN LOGO APLIKASI & TEMA WARNA */}
+                    <div
+                      className={`rounded-2xl border p-5 space-y-4 ${
+                        isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
+                      }`}
+                    >
+                      {/* Upload Logo Aplikasi RIVORA */}
+                      <div className="pb-4 border-b border-slate-200/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div className="flex items-center gap-3.5">
+                          {appLogo ? (
+                            <img
+                              src={appLogo}
+                              alt="Logo RIVORA"
+                              className="w-14 h-14 rounded-2xl object-contain bg-white border border-slate-200 p-1 shadow-xs shrink-0"
+                            />
+                          ) : (
+                            <div
+                              style={{ backgroundColor: activePalette.primary }}
+                              className="w-14 h-14 rounded-2xl text-white flex items-center justify-center shrink-0"
+                            >
+                              <Icon name="GraduationCap" className="w-7 h-7" />
+                            </div>
+                          )}
+                          <div>
+                            <h3 className={`font-bold text-sm sm:text-base ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                              Logo Aplikasi RIVORA (Halaman Awal, Header & Login Admin)
+                            </h3>
+                            <p className="text-xs text-slate-500">
+                              Unggah logo kustom (PNG/JPG/SVG maks. 2MB) agar tampil di halaman login awal & header aplikasi.
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0">
+                          <label
+                            style={{ backgroundColor: activePalette.primary }}
+                            className="px-3.5 py-2 rounded-xl text-white text-xs font-semibold hover:opacity-95 flex items-center gap-1.5 cursor-pointer"
+                          >
+                            <Icon name="Plus" className="w-3.5 h-3.5" />
+                            {appLogo ? 'Ganti Logo' : 'Upload Logo'}
+                            <input
+                              type="file"
+                              accept="image/*"
+                              onChange={handleAppLogoUpload}
+                              className="hidden"
+                            />
+                          </label>
+                          {appLogo && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setAppLogo('');
+                                showToast('Logo dikembalikan ke ikon bawaan.', 'info');
+                              }}
+                              className="px-3 py-2 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 cursor-pointer"
+                            >
+                              Hapus Logo
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                          <h3 className={`font-bold flex items-center gap-2 ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                            <Icon name="SlidersHorizontal" className="w-4 h-4 text-indigo-500" />
+                            Kustomisasi Tema Warna & Latar Dark / White
+                          </h3>
+                          <p className="text-xs text-slate-500">
+                            Ubah warna aksen aplikasi, mode latar belakang Dark/White, serta warna background banner pengumuman.
+                          </p>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setAppTheme({ ...appTheme, mode: 'light' })}
+                            className={`px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer ${
+                              appTheme.mode === 'light'
+                                ? 'bg-slate-900 text-white border-slate-900'
+                                : 'bg-slate-800 text-slate-300 border-slate-700'
+                            }`}
+                          >
+                            ☀️ Mode White (Terang)
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setAppTheme({ ...appTheme, mode: 'dark' })}
+                            className={`px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer ${
+                              appTheme.mode === 'dark'
+                                ? 'bg-indigo-600 text-white border-indigo-500'
+                                : 'bg-slate-100 text-slate-700 border-slate-200'
+                            }`}
+                          >
+                            🌙 Mode Dark (Gelap)
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                        {Object.entries(THEME_PRESETS).map(([key, preset]) => (
+                          <button
+                            key={key}
+                            type="button"
+                            onClick={() => setAppTheme({ ...appTheme, accent: key })}
+                            className={`inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
+                              appTheme.accent === key
+                                ? 'ring-2 ring-offset-1 ring-indigo-500 border-slate-400'
+                                : isDark
+                                ? 'bg-slate-800 border-slate-700 text-slate-200'
+                                : 'bg-slate-50 border-slate-200 text-slate-700'
+                            }`}
+                          >
+                            <span className="w-3.5 h-3.5 rounded-full" style={{ backgroundColor: preset.primary }} />
+                            {preset.name}
+                          </button>
+                        ))}
+                        <label className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-300 cursor-pointer">
+                          <span>Warna Bebas:</span>
+                          <input
+                            type="color"
+                            value={appTheme.customAccentHex}
+                            onChange={(e) =>
+                              setAppTheme({ ...appTheme, accent: 'custom', customAccentHex: e.target.value })
+                            }
+                            className="w-6 h-6 rounded cursor-pointer border-0 bg-transparent"
+                          />
+                        </label>
+                      </div>
+                    </div>
+
+                    {/* MANAJEMEN PENGGUNA GOOGLE (BLOKIR / HAPUS KAPAN SAJA) */}
+                    <div
+                      className={`rounded-2xl border p-5 space-y-4 ${
+                        isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <h3 className={`font-bold flex items-center gap-2 ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                            <Icon name="Users" className="w-4 h-4 text-indigo-500" />
+                            Manajemen Akun Pengguna Google (Blokir / Hapus Kapan Saja)
+                          </h3>
+                          <p className="text-xs text-slate-500">
+                            Setiap pengguna baru yang masuk lewat Google Sign-In tercatat di sini. Admin dapat memblokir atau menghapus akun seketika.
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left border-collapse text-xs">
+                          <thead>
+                            <tr className="border-b border-slate-200/60 text-slate-500">
+                              <th className="py-2.5 px-2 font-semibold">Pengguna & Foto</th>
+                              <th className="py-2.5 px-2 font-semibold">Email Google</th>
+                              <th className="py-2.5 px-2 font-semibold hidden sm:table-cell">Bergabung</th>
+                              <th className="py-2.5 px-2 font-semibold">Status</th>
+                              <th className="py-2.5 px-2 font-semibold text-right">Kontrol Admin</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-200/40">
+                            {usersList.map((u) => (
+                              <tr key={u.id}>
+                                <td className="py-2.5 px-2">
+                                  <div className="flex items-center gap-2.5">
+                                    {u.avatar ? (
+                                      <img src={u.avatar} alt={u.name} className="w-7 h-7 rounded-full object-cover" />
+                                    ) : (
+                                      <div className="w-7 h-7 rounded-full bg-indigo-600 text-white font-bold flex items-center justify-center">
+                                        {u.name.charAt(0).toUpperCase()}
+                                      </div>
+                                    )}
+                                    <span className={`font-bold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
+                                      {u.name}
+                                    </span>
+                                  </div>
+                                </td>
+                                <td className="py-2.5 px-2 font-mono text-slate-500">{u.email}</td>
+                                <td className="py-2.5 px-2 text-slate-500 hidden sm:table-cell">{u.joinedAt}</td>
+                                <td className="py-2.5 px-2">
+                                  <span
+                                    className={`px-2 py-0.5 rounded-full font-semibold ${
+                                      u.status === 'active'
+                                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                        : 'bg-rose-50 text-rose-700 border border-rose-200'
+                                    }`}
+                                  >
+                                    {u.status === 'active' ? 'Aktif' : 'Diblokir'}
+                                  </span>
+                                </td>
+                                <td className="py-2.5 px-2 text-right space-x-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const nextStatus = u.status === 'active' ? 'blocked' : 'active';
+                                      setUsersList(
+                                        usersList.map((usr) =>
+                                          usr.id === u.id ? { ...usr, status: nextStatus } : usr
+                                        )
+                                      );
+                                      showToast(
+                                        nextStatus === 'blocked'
+                                          ? `Akun ${u.email} telah diblokir.`
+                                          : `Blokir akun ${u.email} dibuka.`,
+                                        'info'
+                                      );
+                                    }}
+                                    className={`px-2.5 py-1 rounded-lg font-semibold cursor-pointer ${
+                                      u.status === 'active'
+                                        ? 'bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100'
+                                        : 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100'
+                                    }`}
+                                  >
+                                    {u.status === 'active' ? 'Blokir' : 'Buka Blokir'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setUsersList(usersList.filter((usr) => usr.id !== u.id));
+                                      showToast(`Akun ${u.email} dihapus permanen.`, 'info');
+                                    }}
+                                    className="px-2.5 py-1 rounded-lg font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 cursor-pointer"
+                                  >
+                                    Hapus
+                                  </button>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+
+                    {/* Banner & Quick Chips */}
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                      {/* Banner Pengumuman + Tema Banner Dark / White / Custom */}
+                      <div
+                        className={`rounded-2xl border p-5 space-y-4 ${
+                          isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <h3 className={`font-bold flex items-center gap-2 ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                            <Icon name="Megaphone" className="w-4 h-4 text-indigo-500" />
+                            Pengumuman & Background Banner
+                          </h3>
+                          <label className="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={banner.active}
+                              onChange={(e) => setBanner({ ...banner, active: e.target.checked })}
+                              className="rounded text-indigo-600"
+                            />
+                            Tampilkan
+                          </label>
+                        </div>
+
+                        <div className="space-y-3">
+                          <div>
+                            <label className="block text-xs font-semibold text-slate-500 mb-1">Judul Pengumuman</label>
+                            <input
+                              type="text"
+                              value={banner.title}
+                              onChange={(e) => setBanner({ ...banner, title: e.target.value })}
+                              className={`w-full px-3 py-2 rounded-xl border text-sm ${
+                                isDark ? 'bg-slate-800 border-slate-700 text-white' : 'border-slate-300'
+                              }`}
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-semibold text-slate-500 mb-1">Isi Pesan</label>
+                            <textarea
+                              rows={2}
+                              value={banner.message}
+                              onChange={(e) => setBanner({ ...banner, message: e.target.value })}
+                              className={`w-full px-3 py-2 rounded-xl border text-sm ${
+                                isDark ? 'bg-slate-800 border-slate-700 text-white' : 'border-slate-300'
+                              }`}
+                            />
+                          </div>
+                          <div className="grid grid-cols-2 gap-2.5">
+                            <div>
+                              <label className="block text-xs font-semibold text-slate-500 mb-1">Mode Latar Banner</label>
+                              <select
+                                value={banner.themeMode || 'light'}
+                                onChange={(e) => setBanner({ ...banner, themeMode: e.target.value })}
+                                className={`w-full px-3 py-2 rounded-xl border text-xs ${
+                                  isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-white border-slate-300'
+                                }`}
+                              >
+                                <option value="light">Warna Kustom / Terang</option>
+                                <option value="white">White (Putih Bersih)</option>
+                                <option value="dark">Dark (Hitam Elegan)</option>
+                              </select>
+                            </div>
+                            <div>
+                              <label className="block text-xs font-semibold text-slate-500 mb-1">Warna Background Banner</label>
+                              <div className="flex items-center gap-2">
+                                <input
+                                  type="color"
+                                  value={banner.customBg || '#eef2ff'}
+                                  onChange={(e) =>
+                                    setBanner({ ...banner, themeMode: 'light', customBg: e.target.value })
+                                  }
+                                  className="w-10 h-9 rounded-lg border border-slate-300 cursor-pointer"
+                                />
+                                <span className="text-xs font-mono text-slate-500">{banner.customBg || '#eef2ff'}</span>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Kelola Kata Kunci Cepat */}
+                      <div
+                        className={`rounded-2xl border p-5 space-y-4 ${
+                          isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
+                        }`}
+                      >
+                        <h3 className={`font-bold flex items-center gap-2 ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                          <Icon name="Sparkles" className="w-4 h-4 text-indigo-500" />
+                          Kelola Kata Kunci Penelusuran Cepat
+                        </h3>
+
+                        <form onSubmit={handleSaveChip} className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                          <input
+                            type="text"
+                            placeholder="Label Tombol (mis: Tesis)"
+                            value={newChip.label}
+                            onChange={(e) => setNewChip({ ...newChip, label: e.target.value })}
+                            className={`px-3 py-2 rounded-xl border text-xs ${
+                              isDark ? 'bg-slate-800 border-slate-700 text-white' : 'border-slate-300'
+                            }`}
+                          />
+                          <input
+                            type="text"
+                            placeholder="Kueri Pencarian..."
+                            value={newChip.query}
+                            onChange={(e) => setNewChip({ ...newChip, query: e.target.value })}
+                            className={`px-3 py-2 rounded-xl border text-xs ${
+                              isDark ? 'bg-slate-800 border-slate-700 text-white' : 'border-slate-300'
+                            }`}
+                          />
+                          <div className="flex gap-1.5">
+                            <select
+                              value={newChip.category}
+                              onChange={(e) => setNewChip({ ...newChip, category: e.target.value })}
+                              className={`px-2 py-2 rounded-xl border text-xs flex-1 ${
+                                isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-white border-slate-300'
+                              }`}
+                            >
+                              <option value="all">Semua</option>
+                              <option value="pdf">PDF</option>
+                              <option value="pptx">PPTX</option>
+                              <option value="docx">DOCX</option>
+                            </select>
+                            <button
+                              type="submit"
+                              style={{ backgroundColor: activePalette.primary }}
+                              className="px-3 py-2 text-white rounded-xl text-xs font-semibold hover:opacity-95 shrink-0 cursor-pointer"
+                            >
+                              {editingChipId ? 'Simpan' : <Icon name="Plus" className="w-4 h-4" />}
+                            </button>
+                          </div>
+                        </form>
+
+                        <div className="divide-y divide-slate-200/30 max-h-56 overflow-y-auto pr-1">
+                          {quickChips.map((chip) => (
+                            <div key={chip.id} className="py-2.5 flex items-center justify-between gap-2">
+                              <div>
+                                <p className={`text-xs font-bold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
+                                  {chip.label}{' '}
+                                  <span className="uppercase text-[10px] px-1.5 py-0.2 rounded bg-slate-100 text-slate-600">
+                                    {chip.category}
+                                  </span>
+                                </p>
+                                <p className="text-[11px] text-slate-500 truncate max-w-xs">{chip.query}</p>
+                              </div>
+                              <div className="flex items-center gap-1">
+                                <button
+                                  onClick={() => {
+                                    setEditingChipId(chip.id);
+                                    setNewChip({ label: chip.label, query: chip.query, category: chip.category });
+                                  }}
+                                  className="p-1.5 text-slate-500 hover:text-indigo-600 rounded-lg hover:bg-slate-100"
+                                >
+                                  <Icon name="Edit3" className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  onClick={() => setQuickChips(quickChips.filter((c) => c.id !== chip.id))}
+                                  className="p-1.5 text-slate-500 hover:text-rose-600 rounded-lg hover:bg-rose-50"
+                                >
+                                  <Icon name="Trash2" className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Repository Unggulan */}
+                    <div
+                      className={`rounded-2xl border p-5 space-y-4 ${
+                        isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <h3 className={`font-bold flex items-center gap-2 ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                            <Icon name="Globe" className="w-4 h-4 text-indigo-500" />
+                            Kelola Sumber Repository Unggulan
+                          </h3>
+                          <p className="text-xs text-slate-500 mt-0.5">
+                            Tambah atau edit nama, link domain, kategori, dan deskripsi. Logo website otomatis tampil di halaman utama.
+                          </p>
+                        </div>
+                        {editingRepoId && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingRepoId(null);
+                              setNewRepo({ name: '', domain: '', type: 'Jurnal & Artikel', desc: '' });
+                            }}
+                            className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200"
+                          >
+                            Batal Edit
+                          </button>
+                        )}
+                      </div>
+
+                      <form onSubmit={handleSaveRepo} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+                        <input
+                          type="text"
+                          required
+                          placeholder="Nama Repository (mis: SINTA)"
+                          value={newRepo.name}
+                          onChange={(e) => setNewRepo({ ...newRepo, name: e.target.value })}
+                          className={`px-3 py-2 rounded-xl border text-xs ${
+                            isDark ? 'bg-slate-800 border-slate-700 text-white' : 'border-slate-300'
+                          }`}
+                        />
+                        <input
+                          type="text"
+                          required
+                          placeholder="Link / Domain (mis: https://sinta.kemdikbud.go.id)"
+                          value={newRepo.domain}
+                          onChange={(e) => setNewRepo({ ...newRepo, domain: e.target.value })}
+                          className={`px-3 py-2 rounded-xl border text-xs ${
+                            isDark ? 'bg-slate-800 border-slate-700 text-white' : 'border-slate-300'
+                          }`}
+                        />
+                        <input
+                          type="text"
+                          placeholder="Kategori (mis: Jurnal Nasional)"
+                          value={newRepo.type}
+                          onChange={(e) => setNewRepo({ ...newRepo, type: e.target.value })}
+                          className={`px-3 py-2 rounded-xl border text-xs ${
+                            isDark ? 'bg-slate-800 border-slate-700 text-white' : 'border-slate-300'
+                          }`}
+                        />
+                        <input
+                          type="text"
+                          placeholder="Deskripsi singkat..."
+                          value={newRepo.desc}
+                          onChange={(e) => setNewRepo({ ...newRepo, desc: e.target.value })}
+                          className={`px-3 py-2 rounded-xl border text-xs ${
+                            isDark ? 'bg-slate-800 border-slate-700 text-white' : 'border-slate-300'
+                          }`}
+                        />
+                        <button
+                          type="submit"
+                          style={{ backgroundColor: activePalette.primary }}
+                          className="px-4 py-2 hover:opacity-95 text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                          <Icon name={editingRepoId ? 'Check' : 'Plus'} className="w-4 h-4" />
+                          {editingRepoId ? 'Simpan Perubahan' : 'Tambah Repository'}
+                        </button>
+                      </form>
+
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left border-collapse text-xs">
+                          <thead>
+                            <tr className="border-b border-slate-200/50 text-slate-500">
+                              <th className="py-2.5 px-2 font-semibold">Logo & Nama Sumber</th>
+                              <th className="py-2.5 px-2 font-semibold">Link / Domain</th>
+                              <th className="py-2.5 px-2 font-semibold hidden md:table-cell">Kategori</th>
+                              <th className="py-2.5 px-2 font-semibold hidden sm:table-cell">Deskripsi</th>
+                              <th className="py-2.5 px-2 font-semibold text-right">Status & Aksi</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-200/30">
+                            {repositories.map((repo) => {
+                              const rowFavicon = getWebsiteFavicon(repo.url || repo.domain);
+                              return (
+                                <tr key={repo.id}>
+                                  <td className={`py-2.5 px-2 font-bold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
+                                    <div className="flex items-center gap-2">
+                                      <div className="w-6 h-6 rounded bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0 overflow-hidden">
+                                        {rowFavicon ? (
+                                          <img src={rowFavicon} alt="" className="w-4 h-4 object-contain" />
+                                        ) : (
+                                          <Icon name="Globe" className="w-3.5 h-3.5 text-indigo-500" />
+                                        )}
+                                      </div>
+                                      <span>{repo.name}</span>
+                                    </div>
+                                  </td>
+                                  <td className="py-2.5 px-2 font-mono text-indigo-500 max-w-[180px] truncate">
+                                    {repo.domain}
+                                  </td>
+                                  <td className="py-2.5 px-2 text-slate-500 hidden md:table-cell">{repo.type}</td>
+                                  <td className="py-2.5 px-2 text-slate-500 hidden sm:table-cell max-w-xs truncate">
+                                    {repo.desc}
+                                  </td>
+                                  <td className="py-2.5 px-2 text-right whitespace-nowrap space-x-1.5">
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setEditingRepoId(repo.id);
+                                        setNewRepo({
+                                          name: repo.name,
+                                          domain: repo.domain,
+                                          type: repo.type || 'Jurnal & Artikel',
+                                          desc: repo.desc || '',
+                                        });
+                                      }}
+                                      className="p-1.5 text-indigo-600 hover:bg-indigo-50 rounded-lg border border-indigo-200/70 cursor-pointer"
+                                      title="Edit Repository"
+                                    >
+                                      <Icon name="Edit3" className="w-3.5 h-3.5 inline" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setRepositories(
+                                          repositories.map((r) =>
+                                            r.id === repo.id ? { ...r, active: !r.active } : r
+                                          )
+                                        )
+                                      }
+                                      className={`px-2.5 py-1 rounded-lg font-semibold cursor-pointer ${
+                                        repo.active
+                                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                          : 'bg-slate-100 text-slate-500'
+                                      }`}
+                                    >
+                                      {repo.active ? 'Aktif' : 'Nonaktif'}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        if (editingRepoId === repo.id) {
+                                          setEditingRepoId(null);
+                                          setNewRepo({ name: '', domain: '', type: 'Jurnal & Artikel', desc: '' });
+                                        }
+                                        setRepositories(repositories.filter((r) => r.id !== repo.id));
+                                      }}
+                                      className="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg cursor-pointer"
+                                      title="Hapus Repository"
+                                    >
+                                      <Icon name="Trash2" className="w-3.5 h-3.5 inline" />
+                                    </button>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </section>
+            )}
+          </main>
+
+          {/* MOBILE BOTTOM NAV */}
+          <nav
+            className={`md:hidden fixed bottom-0 inset-x-0 z-30 border-t flex items-center justify-around py-2 px-2 shadow-lg ${
+              isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
+            }`}
+          >
+            <button
+              onClick={() => setActiveTab('search')}
+              style={activeTab === 'search' ? { color: activePalette.primary } : {}}
+              className="flex flex-col items-center gap-1 px-3 py-1 rounded-xl text-[11px] font-semibold text-slate-500"
+            >
+              <Icon name="Search" className="w-5 h-5" />
+              Eksplorasi
+            </button>
+            <button
+              onClick={() => setActiveTab('saved')}
+              style={activeTab === 'saved' ? { color: activePalette.primary } : {}}
+              className="flex flex-col items-center gap-1 px-3 py-1 rounded-xl text-[11px] font-semibold text-slate-500 relative"
+            >
+              <Icon name="Bookmark" className="w-5 h-5" />
+              Pustaka
+              {savedItems.length > 0 && (
+                <span
+                  style={{ backgroundColor: activePalette.primary }}
+                  className="absolute top-0.5 right-2 w-4 h-4 rounded-full text-white text-[10px] flex items-center justify-center"
+                >
+                  {savedItems.length}
+                </span>
+              )}
+            </button>
+            <button
+              onClick={() => setActiveTab('admin')}
+              style={activeTab === 'admin' ? { color: activePalette.primary } : {}}
+              className="flex flex-col items-center gap-1 px-3 py-1 rounded-xl text-[11px] font-semibold text-slate-500"
+            >
+              <Icon name="Settings" className="w-5 h-5" />
+              Admin
+            </button>
+          </nav>
+
+          {/* MODAL 1: BYOK */}
+          {isKeyModalOpen && (
+            <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+              <div className="bg-white text-slate-800 rounded-2xl border border-slate-200 max-w-lg w-full p-6 shadow-2xl space-y-5">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                      <Icon name="Key" className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h3 className="font-bold text-slate-900 text-lg">Pengaturan AI (BYOK)</h3>
+                      <p className="text-xs text-slate-500">
+                        Bring Your Own Key — Kunci disimpan 100% di browser Anda.
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => setIsKeyModalOpen(false)}
+                    className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"
+                  >
+                    <Icon name="X" className="w-5 h-5" />
+                  </button>
+                </div>
+
+                <div className="space-y-2">
+                  <label className="block text-xs font-semibold text-slate-700">
+                    Pilih Penyedia Model AI Aktif
+                  </label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {[
+                      { id: 'gemini', name: 'Google Gemini', model: 'gemini-2.5-flash' },
+                      { id: 'openai', name: 'OpenAI', model: 'gpt-4o-mini' },
+                      { id: 'anthropic', name: 'Claude AI', model: 'claude-3-5-sonnet' },
+                    ].map((prov) => (
+                      <button
+                        key={prov.id}
+                        type="button"
+                        onClick={() => setAiConfig({ ...aiConfig, provider: prov.id })}
+                        className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                          aiConfig.provider === prov.id
+                            ? 'bg-indigo-50 border-indigo-600 ring-1 ring-indigo-600'
+                            : 'bg-white border-slate-200 hover:bg-slate-50'
+                        }`}
+                      >
+                        <p className="text-xs font-bold text-slate-900">{prov.name}</p>
+                        <p className="text-[10px] text-slate-500 font-mono mt-0.5">{prov.model}</p>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <label className="block text-xs font-semibold text-slate-700">
+                    API Key untuk {aiConfig.provider.toUpperCase()}
+                  </label>
+                  <input
+                    type="password"
+                    value={aiConfig.keys[aiConfig.provider] || ''}
+                    onChange={(e) =>
+                      setAiConfig({
+                        ...aiConfig,
+                        keys: { ...aiConfig.keys, [aiConfig.provider]: e.target.value },
+                      })
+                    }
+                    placeholder={
+                      aiConfig.provider === 'gemini'
+                        ? 'AIzaSy...'
+                        : aiConfig.provider === 'openai'
+                        ? 'sk-proj-...'
+                        : 'sk-ant-...'
+                    }
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                  <div className="flex items-start gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-[11px] text-slate-600">
+                    <Icon name="ShieldCheck" className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                    <span>
+                      Privasi Terjamin: API Key Anda hanya disimpan di <code className="font-mono">localStorage</code> perangkat ini dan berkomunikasi langsung ke server resmi {aiConfig.provider.toUpperCase()}.
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-end gap-2 pt-2">
+                  {activeApiKey && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAiConfig({
+                          ...aiConfig,
+                          keys: { ...aiConfig.keys, [aiConfig.provider]: '' },
+                        });
+                        showToast('API Key dihapus dari browser.', 'info');
+                      }}
+                      className="px-4 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50"
+                    >
+                      Hapus Kunci
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsKeyModalOpen(false);
+                      showToast(`Konfigurasi AI (${aiConfig.provider.toUpperCase()}) disimpan!`);
+                    }}
+                    className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold cursor-pointer"
+                  >
+                    Simpan & Gunakan
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* MODAL 2: ASISTEN AI */}
+          {selectedDocForAI && (
+            <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+              <div className="bg-white text-slate-800 rounded-t-3xl sm:rounded-2xl border border-slate-200 max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+                <div className="p-5 border-b border-slate-200 flex items-start justify-between gap-3 bg-slate-50/70">
+                  <div>
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-700">
+                        <Icon name="Sparkles" className="w-3 h-3" /> RIVORA AI Assistant
+                      </span>
+                      <span className="text-[11px] font-mono text-slate-500 uppercase">
+                        Provider: {aiConfig.provider}
+                      </span>
+                    </div>
+                    <h3 className="font-bold text-slate-900 text-sm sm:text-base line-clamp-2">
+                      {selectedDocForAI.title}
+                    </h3>
+                  </div>
+                  <button
+                    onClick={() => setSelectedDocForAI(null)}
+                    className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-200/70 shrink-0"
+                  >
+                    <Icon name="X" className="w-5 h-5" />
+                  </button>
+                </div>
+
+                <div className="px-5 pt-3 border-b border-slate-200 flex items-center gap-2 overflow-x-auto bg-white">
+                  {[
+                    { id: 'summary', label: 'Ringkasan Poin Penting' },
+                    { id: 'citation', label: 'Sitasi Otomatis' },
+                    { id: 'brainstorm', label: 'Ide Judul & Kerangka PPT' },
+                  ].map((t) => (
+                    <button
+                      key={t.id}
+                      onClick={() => {
+                        setAiModalTab(t.id);
+                        if (t.id !== 'citation') {
+                          runAITask(selectedDocForAI, t.id);
+                        }
+                      }}
+                      className={`pb-3 px-2 text-xs sm:text-sm font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+                        aiModalTab === t.id
+                          ? 'border-indigo-600 text-indigo-600'
+                          : 'border-transparent text-slate-500 hover:text-slate-800'
+                      }`}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="p-5 overflow-y-auto flex-1 space-y-4">
+                  {aiModalTab === 'citation' ? (
+                    <div className="space-y-4">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-xs font-semibold text-slate-600">Format Sitasi:</span>
+                        {['APA', 'IEEE', 'MLA', 'Chicago'].map((style) => (
+                          <button
+                            key={style}
+                            onClick={() => setCitationStyle(style)}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer ${
+                              citationStyle === style
+                                ? 'bg-indigo-600 text-white border-indigo-600'
+                                : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                            }`}
+                          >
+                            {style} {style === 'APA' ? '7th' : ''}
+                          </button>
+                        ))}
+                      </div>
+
+                      <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 font-serif text-sm text-slate-800 leading-relaxed select-all">
+                        {generateCitation(selectedDocForAI, citationStyle)}
+                      </div>
+
+                      <button
+                        onClick={() =>
+                          handleCopyText(
+                            generateCitation(selectedDocForAI, citationStyle),
+                            'modal-cite'
+                          )
+                        }
+                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer"
+                      >
+                        {copiedId === 'modal-cite' ? (
+                          <>
+                            <Icon name="Check" className="w-4 h-4" /> Tersalin!
+                          </>
+                        ) : (
+                          <>
+                            <Icon name="Copy" className="w-4 h-4" /> Salin Sitasi ({citationStyle})
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {aiLoading ? (
+                        <div className="py-12 flex flex-col items-center justify-center text-center space-y-3">
+                          <Icon name="Loader2" className="w-8 h-8 text-indigo-600 animate-spin" />
+                          <div>
+                            <p className="text-sm font-semibold text-slate-800">
+                              Menganalisis Dokumen Akademik...
+                            </p>
+                            <p className="text-xs text-slate-500">
+                              Menyusun sintesis terstruktur menggunakan {aiConfig.provider.toUpperCase()}
+                            </p>
+                          </div>
+                        </div>
+                      ) : (
+                        <>
+                          {aiUsedDemoMode && !hasActiveKey && (
+                            <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-3">
+                              <span className="text-xs text-amber-900">
+                                Anda sedang menggunakan <strong>Mode Simulasi</strong>. Masukkan API Key untuk analisis LLM penuh.
+                              </span>
+                              <button
+                                onClick={() => {
+                                  setSelectedDocForAI(null);
+                                  setIsKeyModalOpen(true);
+                                }}
+                                className="px-2.5 py-1.5 rounded-lg bg-amber-600 text-white text-xs font-semibold shrink-0"
+                              >
+                                Isi Key
+                              </button>
+                            </div>
+                          )}
+
+                          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 text-xs sm:text-sm text-slate-800 whitespace-pre-line leading-relaxed">
+                            {aiResultText}
+                          </div>
+
+                          {aiResultText && (
+                            <div className="flex justify-end">
+                              <button
+                                onClick={() => handleCopyText(aiResultText, 'ai-out')}
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold cursor-pointer"
+                              >
+                                {copiedId === 'ai-out' ? (
+                                  <>
+                                    <Icon name="Check" className="w-3.5 h-3.5" /> Hasil Disalin
+                                  </>
+                                ) : (
+                                  <>
+                                    <Icon name="Copy" className="w-3.5 h-3.5" /> Salin Hasil Analisis
+                                  </>
+                                )}
+                              </button>
+                            </div>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* MODAL 3: PROFIL PENGGUNA GOOGLE & UPLOAD FOTO */}
+          {isProfileModalOpen && syncedCurrentUser && (
+            <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+              <div className="bg-white text-slate-800 rounded-2xl border border-slate-200 max-w-md w-full p-6 shadow-2xl space-y-5">
+                <div className="flex items-start justify-between">
+                  <h3 className="font-bold text-slate-900 text-lg">Profil Akun Peneliti</h3>
+                  <button
+                    onClick={() => setIsProfileModalOpen(false)}
+                    className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"
+                  >
+                    <Icon name="X" className="w-5 h-5" />
+                  </button>
+                </div>
+
+                <div className="flex flex-col items-center text-center space-y-3">
+                  {syncedCurrentUser.avatar ? (
+                    <img
+                      src={syncedCurrentUser.avatar}
+                      alt={syncedCurrentUser.name}
+                      className="w-20 h-20 rounded-full object-cover border-2 border-indigo-500 shadow-md"
+                    />
+                  ) : (
+                    <div
+                      style={{ backgroundColor: activePalette.primary }}
+                      className="w-20 h-20 rounded-full text-white font-bold text-2xl flex items-center justify-center shadow-md"
+                    >
+                      {syncedCurrentUser.name.charAt(0).toUpperCase()}
+                    </div>
+                  )}
+
+                  <div>
+                    <h4 className="font-bold text-slate-900 text-base">{syncedCurrentUser.name}</h4>
+                    <p className="text-xs text-slate-500">{syncedCurrentUser.email}</p>
+                  </div>
+
+                  <label className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold cursor-pointer transition-colors">
+                    <Icon name="Plus" className="w-4 h-4" />
+                    Upload / Ganti Foto Profil
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleAvatarUpload}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+
+                <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsProfileModalOpen(false);
+                      setCurrentUser(null);
+                      showToast('Anda telah keluar dari akun Google.', 'info');
+                    }}
+                    className="px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold cursor-pointer"
+                  >
+                    Keluar Akun (Sign Out)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsProfileModalOpen(false)}
+                    className="px-5 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold cursor-pointer"
+                  >
+                    Selesai
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
