@@ -62,7 +62,7 @@
   </div>
 
   <script type="text/babel">
-    const { useState, useEffect } = React;
+    const { useState, useEffect, useMemo, useRef } = React;
 
     // ============================================================================
     // KOMPONEN IKON SVG MANDIRI (100% Stabil Tanpa Ketergantungan CDN Ikon Eksternal)
@@ -242,8 +242,8 @@
       type: 'info',
       themeMode: 'light',
       customBg: '#eef2ff',
-      title: 'Selamat Datang di RIVORA v2.5',
-      message: 'Gunakan filter tipe dokumen (PDF, PPTX, DOCX) & filter bahasa (ID/EN) untuk pencarian presisi, serta hubungkan API Key Anda (BYOK).',
+      title: 'Selamat Datang di RIVORA v2.6',
+      message: 'Penelusuran kini menggabungkan 5 sumber (OpenAlex, Crossref, Semantic Scholar, DOAJ, Europe PMC) dan menampilkan 100+ dokumen per pencarian. Klik "Muat Lebih Banyak" untuk menambah hasil.',
     };
 
     const THEME_PRESETS = {
@@ -343,6 +343,297 @@
         default:
           return `${formatAuthorsAPA()} (${year}). ${title}. ${source}.`;
       }
+    }
+
+    // ============================================================================
+    // SERVICE: PENCARIAN MULTI-SUMBER (OpenAlex, Crossref, Semantic Scholar, DOAJ, Europe PMC)
+    // ============================================================================
+    const NO_ABSTRACT_TEXT =
+      'Abstrak tidak tersedia secara terbuka pada indeks sumber ini. Gunakan tombol Buka Sumber untuk membaca naskah lengkap atau gunakan AI untuk brainstorming topik dari judul ini.';
+
+    const normDoi = (d) =>
+      d ? String(d).toLowerCase().replace(/^https?:\/\/(dx\.)?doi\.org\//, '').trim() : '';
+    const normTitle = (t) => String(t || '').toLowerCase().replace(/[\W_]+/g, '');
+    const stripTags = (s) => String(s || '').replace(/<[^>]*>?/gm, '').trim();
+
+    async function fetchJSON(url, timeoutMs = 15000) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+      try {
+        const res = await fetch(url, { signal: ctrl.signal });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return await res.json();
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    // --- OpenAlex: 3 halaman x 50 = 150 dokumen per "page" ---
+    function mapOpenAlex(work) {
+      const pdfLink = work.best_oa_location?.pdf_url || work.open_access?.oa_url || null;
+      const abs = reconstructOpenAlexAbstract(work.abstract_inverted_index);
+      return {
+        id: `oa:${work.id}`,
+        doi: normDoi(work.doi),
+        title: work.title || 'Judul Artikel Tidak Tersedia',
+        authors: (work.authorships || [])
+          .slice(0, 4)
+          .map((a) => a.author?.display_name)
+          .filter(Boolean),
+        year: work.publication_year ? String(work.publication_year) : 'n.d.',
+        source: work.primary_location?.source?.display_name || 'OpenAlex Academic Repository',
+        sourceTag: 'OpenAlex',
+        lang: work.language ? work.language.toUpperCase() : '',
+        fileType: pdfLink ? 'PDF' : 'ARTIKEL',
+        isDork: false,
+        isOpenAccess: Boolean(work.open_access?.is_oa),
+        abstract: abs || NO_ABSTRACT_TEXT,
+        abstractMissing: !abs,
+        url: work.best_oa_location?.landing_page_url || work.doi || work.id,
+        pdfUrl: pdfLink,
+        citationsCount: work.cited_by_count ?? 0,
+      };
+    }
+
+    async function fetchOpenAlex({ q, lang, oaOnly, page }) {
+      const filters = [];
+      if (oaOnly) filters.push('is_oa:true');
+      if (lang === 'id') filters.push('language:id');
+      if (lang === 'en') filters.push('language:en');
+      const fp = filters.length ? `&filter=${filters.join(',')}` : '';
+      const pages = [page * 3 + 1, page * 3 + 2, page * 3 + 3];
+      const settled = await Promise.allSettled(
+        pages.map((p) =>
+          fetchJSON(`https://api.openalex.org/works?search=${encodeURIComponent(q)}&per-page=50&page=${p}${fp}`)
+        )
+      );
+      const out = [];
+      let anyOk = false;
+      settled.forEach((r) => {
+        if (r.status === 'fulfilled') {
+          anyOk = true;
+          (r.value.results || []).forEach((w) => out.push(mapOpenAlex(w)));
+        }
+      });
+      if (!anyOk) throw new Error('OpenAlex tidak merespons');
+      return out;
+    }
+
+    // --- Crossref: 60 dokumen per page ---
+    async function fetchCrossref({ q, lang, oaOnly, page }) {
+      const rows = 60;
+      const data = await fetchJSON(
+        `https://api.crossref.org/works?query=${encodeURIComponent(q)}&rows=${rows}&offset=${page * rows}` +
+          `&select=DOI,title,author,issued,container-title,publisher,abstract,link,URL,language,is-referenced-by-count`
+      );
+      return (data.message?.items || [])
+        .filter((item) => item.title?.[0])
+        .filter((item) => {
+          if (lang === 'all' || !item.language) return true;
+          return item.language.toLowerCase().startsWith(lang);
+        })
+        .map((item) => {
+          const pdfAsset = (item.link || []).find((l) => (l['content-type'] || '').includes('pdf'));
+          const abs = item.abstract ? stripTags(item.abstract) : '';
+          return {
+            id: `cr:${item.DOI || normTitle(item.title[0])}`,
+            doi: normDoi(item.DOI),
+            title: item.title[0],
+            authors: (item.author || [])
+              .slice(0, 4)
+              .map((a) => `${a.given || ''} ${a.family || ''}`.trim())
+              .filter(Boolean),
+            year: item.issued?.['date-parts']?.[0]?.[0]?.toString() || 'n.d.',
+            source: item['container-title']?.[0] || item.publisher || 'Crossref DOI',
+            sourceTag: 'Crossref',
+            lang: item.language ? item.language.toUpperCase() : '',
+            fileType: pdfAsset ? 'PDF' : 'JURNAL',
+            isDork: false,
+            isOpenAccess: Boolean(pdfAsset),
+            abstract: abs || NO_ABSTRACT_TEXT,
+            abstractMissing: !abs,
+            url: item.URL || (item.DOI ? `https://doi.org/${item.DOI}` : '#'),
+            pdfUrl: pdfAsset ? pdfAsset.URL : null,
+            citationsCount: item['is-referenced-by-count'] ?? 0,
+          };
+        })
+        .filter((it) => !oaOnly || it.pdfUrl);
+    }
+
+    // --- Semantic Scholar: 50 dokumen per page (dilewati untuk filter Indonesia) ---
+    async function fetchSemanticScholar({ q, lang, oaOnly, page }) {
+      if (lang === 'id') return [];
+      const limit = 50;
+      const data = await fetchJSON(
+        `https://api.semanticscholar.org/graph/v1/paper/search?query=${encodeURIComponent(q)}&limit=${limit}&offset=${page * limit}` +
+          `&fields=title,authors,year,venue,abstract,citationCount,openAccessPdf,externalIds,url,isOpenAccess${oaOnly ? '&openAccessPdf' : ''}`
+      );
+      return (data.data || [])
+        .filter((p) => p.title)
+        .map((p) => {
+          const pdf = p.openAccessPdf?.url || null;
+          const doi = normDoi(p.externalIds?.DOI);
+          return {
+            id: `s2:${p.paperId}`,
+            doi,
+            title: p.title,
+            authors: (p.authors || []).slice(0, 4).map((a) => a.name).filter(Boolean),
+            year: p.year ? String(p.year) : 'n.d.',
+            source: p.venue || 'Semantic Scholar',
+            sourceTag: 'Semantic Scholar',
+            lang: '',
+            fileType: pdf ? 'PDF' : 'ARTIKEL',
+            isDork: false,
+            isOpenAccess: Boolean(p.isOpenAccess || pdf),
+            abstract: p.abstract || NO_ABSTRACT_TEXT,
+            abstractMissing: !p.abstract,
+            url: p.url || (doi ? `https://doi.org/${doi}` : '#'),
+            pdfUrl: pdf,
+            citationsCount: p.citationCount ?? 0,
+          };
+        });
+    }
+
+    // --- DOAJ: 50 artikel open-access per page (banyak jurnal Indonesia) ---
+    async function fetchDOAJ({ q, lang, page }) {
+      const data = await fetchJSON(
+        `https://doaj.org/api/search/articles/${encodeURIComponent(q)}?pageSize=50&page=${page + 1}`
+      );
+      return (data.results || [])
+        .map((r) => ({ id: r.id, b: r.bibjson || {} }))
+        .filter(({ b }) => b.title)
+        .filter(({ b }) => {
+          if (lang === 'all') return true;
+          const langs = (b.journal?.language || []).map((x) => String(x).toUpperCase());
+          return langs.length === 0 || langs.includes(lang.toUpperCase());
+        })
+        .map(({ id, b }) => {
+          const doi = normDoi((b.identifier || []).find((i) => i.type === 'doi')?.id);
+          const full = (b.link || []).find((l) => l.type === 'fulltext')?.url || '';
+          const isPdf = /\.pdf($|\?)/i.test(full);
+          return {
+            id: `doaj:${id}`,
+            doi,
+            title: b.title,
+            authors: (b.author || []).slice(0, 4).map((a) => a.name).filter(Boolean),
+            year: b.year ? String(b.year) : 'n.d.',
+            source: b.journal?.title || 'DOAJ',
+            sourceTag: 'DOAJ',
+            lang: (b.journal?.language?.[0] || '').toUpperCase(),
+            fileType: isPdf ? 'PDF' : 'ARTIKEL',
+            isDork: false,
+            isOpenAccess: true,
+            abstract: b.abstract || NO_ABSTRACT_TEXT,
+            abstractMissing: !b.abstract,
+            url: full || (doi ? `https://doi.org/${doi}` : `https://doaj.org/article/${id}`),
+            pdfUrl: isPdf ? full : null,
+            citationsCount: null,
+          };
+        });
+    }
+
+    // --- Europe PMC: 50 dokumen per page (biomedis & kesehatan; dilewati untuk filter Indonesia) ---
+    async function fetchEuropePMC({ q, lang, oaOnly, page }) {
+      if (lang === 'id') return [];
+      const query = oaOnly ? `(${q}) AND OPEN_ACCESS:y` : q;
+      const data = await fetchJSON(
+        `https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=${encodeURIComponent(query)}` +
+          `&format=json&resultType=core&pageSize=50&page=${page + 1}`
+      );
+      return (data.resultList?.result || [])
+        .filter((r) => r.title)
+        .map((r) => {
+          const doi = normDoi(r.doi);
+          const urls = r.fullTextUrlList?.fullTextUrl || [];
+          const pdf = urls.find((u) => u.documentStyle === 'pdf' && u.availabilityCode === 'OA')?.url || null;
+          const abs = stripTags(r.abstractText);
+          return {
+            id: `epmc:${r.source}:${r.id}`,
+            doi,
+            title: stripTags(r.title),
+            authors: r.authorString
+              ? r.authorString.replace(/\.$/, '').split(', ').slice(0, 4)
+              : [],
+            year: r.pubYear || 'n.d.',
+            source: r.journalTitle || 'Europe PMC',
+            sourceTag: 'Europe PMC',
+            lang: '',
+            fileType: pdf ? 'PDF' : 'ARTIKEL',
+            isDork: false,
+            isOpenAccess: r.isOpenAccess === 'Y',
+            abstract: abs || NO_ABSTRACT_TEXT,
+            abstractMissing: !abs,
+            url: doi ? `https://doi.org/${doi}` : `https://europepmc.org/article/${r.source}/${r.id}`,
+            pdfUrl: pdf,
+            citationsCount: r.citedByCount ?? 0,
+          };
+        });
+    }
+
+    const SEARCH_SOURCES = [
+      ['OpenAlex', fetchOpenAlex],
+      ['Crossref', fetchCrossref],
+      ['Semantic Scholar', fetchSemanticScholar],
+      ['DOAJ', fetchDOAJ],
+      ['Europe PMC', fetchEuropePMC],
+    ];
+
+    async function searchAllSources(params) {
+      const settled = await Promise.allSettled(SEARCH_SOURCES.map(([, fn]) => fn(params)));
+      const lists = [];
+      const report = [];
+      settled.forEach((r, i) => {
+        const name = SEARCH_SOURCES[i][0];
+        if (r.status === 'fulfilled') {
+          lists.push(r.value);
+          report.push({ name, count: r.value.length, ok: true });
+        } else {
+          report.push({ name, count: 0, ok: false });
+        }
+      });
+      return { lists, report };
+    }
+
+    // Gabungkan hasil antar-sumber secara bergantian (round-robin) + buang duplikat (DOI / judul).
+    // `seedItems` = dokumen yang sudah tampil; hanya dokumen baru yang dikembalikan.
+    function mergeSourceLists(lists, seedItems = []) {
+      const seen = new Map();
+      const keysOf = (it) => {
+        const keys = [`t:${normTitle(it.title)}`];
+        if (it.doi) keys.push(`d:${it.doi}`);
+        return keys;
+      };
+      seedItems.forEach((it) => keysOf(it).forEach((k) => seen.set(k, it)));
+      const out = [];
+      const maxLen = Math.max(0, ...lists.map((l) => l.length));
+      for (let i = 0; i < maxLen; i++) {
+        for (const list of lists) {
+          const it = list[i];
+          if (!it || !normTitle(it.title)) continue;
+          const keys = keysOf(it);
+          const existing = keys.map((k) => seen.get(k)).find(Boolean);
+          if (existing) {
+            if (!existing.pdfUrl && it.pdfUrl) {
+              existing.pdfUrl = it.pdfUrl;
+              existing.fileType = 'PDF';
+            }
+            if (existing.abstractMissing && !it.abstractMissing) {
+              existing.abstract = it.abstract;
+              existing.abstractMissing = false;
+            }
+            existing.isOpenAccess = existing.isOpenAccess || it.isOpenAccess;
+            existing.citationsCount = Math.max(existing.citationsCount || 0, it.citationsCount || 0);
+            if (it.sourceTag && it.sourceTag !== existing.sourceTag) {
+              existing.alsoIn = [...new Set([...(existing.alsoIn || []), it.sourceTag])];
+            }
+            keys.forEach((k) => seen.set(k, existing));
+            continue;
+          }
+          keys.forEach((k) => seen.set(k, it));
+          out.push(it);
+        }
+      }
+      return out;
     }
 
     // ============================================================================
@@ -585,7 +876,34 @@
       const [fileFilter, setFileFilter] = useState('all'); // 'all' | 'pdf' | 'pptx' | 'docx'
       const [langFilter, setLangFilter] = useState('all'); // 'all' | 'id' | 'en'
       const [openAccessOnly, setOpenAccessOnly] = useState(false);
-      const [results, setResults] = useState([]);
+      const [dorkList, setDorkList] = useState([]);
+      const [apiList, setApiList] = useState([]);
+      const [sourceReport, setSourceReport] = useState([]);
+      const [searchPage, setSearchPage] = useState(0);
+      const [lastSearch, setLastSearch] = useState(null);
+      const [isLoadingMore, setIsLoadingMore] = useState(false);
+      const [sortBy, setSortBy] = useState('relevance');
+      const searchToken = useRef(0);
+
+      // Susun daftar tampilan: dorking + hasil API (diurut sesuai pilihan)
+      const results = useMemo(() => {
+        const f = lastSearch?.f || 'all';
+        const api = [...apiList];
+        if (sortBy === 'newest') {
+          api.sort((a, b) => (parseInt(b.year, 10) || 0) - (parseInt(a.year, 10) || 0));
+        } else if (sortBy === 'cited') {
+          api.sort((a, b) => (b.citationsCount || 0) - (a.citationsCount || 0));
+        }
+        if (f === 'pptx' || f === 'docx') {
+          return [...dorkList, ...api.slice(0, 10)];
+        }
+        if (f === 'pdf') {
+          const pdfFirst = api.filter((r) => r.fileType === 'PDF' || r.pdfUrl);
+          const rest = api.filter((r) => !(r.fileType === 'PDF' || r.pdfUrl));
+          return [...dorkList, ...pdfFirst, ...rest];
+        }
+        return [...dorkList.slice(0, 2), ...api, ...dorkList.slice(2)];
+      }, [dorkList, apiList, sortBy, lastSearch]);
       const [isSearching, setIsSearching] = useState(false);
       const [searchError, setSearchError] = useState('');
       const [hasSearched, setHasSearched] = useState(false);
@@ -751,6 +1069,22 @@
           });
         }
 
+        if (filterType === 'all' || filterType === 'pdf') {
+          items.push({
+            id: `dork-pdf-ac-${Date.now()}`,
+            title: `[PDF Repository Kampus${langLabel}] ${cleanQ} — Skripsi, Tesis & Jurnal (.ac.id / .go.id)`,
+            authors: ['Repository Perguruan Tinggi & Lembaga Pemerintah'],
+            year: new Date().getFullYear().toString(),
+            source: 'Repository Kampus & Lembaga (filetype:pdf)',
+            fileType: 'PDF',
+            isDork: true,
+            abstract: `Penelusuran PDF langsung pada repositori universitas, jurnal OJS kampus, dan situs lembaga pemerintah untuk topik "${cleanQ}"${langLabel}.`,
+            url: makeGoogleSearchUrl(`"${cleanQ}" filetype:pdf (site:.ac.id OR site:.go.id OR inurl:repository OR inurl:jurnal)`, langGoogleParam),
+            pdfUrl: null,
+            citationsCount: null,
+          });
+        }
+
         if (filterType === 'all' || filterType === 'pptx') {
           items.push({
             id: `dork-pptx-${Date.now()}`,
@@ -770,6 +1104,22 @@
           });
         }
 
+        if (filterType === 'all' || filterType === 'pptx') {
+          items.push({
+            id: `dork-pptx-more-${Date.now()}`,
+            title: `[Slide SlideShare, Academia & Materi Kuliah${langLabel}] ${cleanQ}`,
+            authors: ['SlideShare, Academia.edu & Situs Perkuliahan'],
+            year: new Date().getFullYear().toString(),
+            source: 'SlideShare / Academia / Repository (ppt, pptx)',
+            fileType: 'PPTX',
+            isDork: true,
+            abstract: `Slide presentasi tambahan dari SlideShare, Academia.edu, dan laman materi kuliah dosen untuk topik "${cleanQ}"${langLabel}.`,
+            url: makeGoogleSearchUrl(`"${cleanQ}" (site:slideshare.net OR site:academia.edu OR site:docplayer.info OR site:id.scribd.com) (ppt OR pptx OR presentasi OR materi)`, langGoogleParam),
+            pdfUrl: null,
+            citationsCount: null,
+          });
+        }
+
         if (filterType === 'all' || filterType === 'docx') {
           items.push({
             id: `dork-docx-${Date.now()}`,
@@ -785,6 +1135,22 @@
               `"${cleanQ}" (filetype:doc OR filetype:docx) (site:.ac.id OR site:.edu OR site:.go.id OR site:scribd.com)`,
               langGoogleParam
             ),
+            citationsCount: null,
+          });
+        }
+
+        if (filterType === 'all' || filterType === 'docx') {
+          items.push({
+            id: `dork-docx-more-${Date.now()}`,
+            title: `[Instrumen, Modul & Pedoman Resmi${langLabel}] ${cleanQ} — Situs Kampus & Pemerintah`,
+            authors: ['Situs Kampus (.ac.id) & Pemerintah (.go.id)'],
+            year: new Date().getFullYear().toString(),
+            source: 'Situs .ac.id / .go.id (doc, docx)',
+            fileType: 'DOCX',
+            isDork: true,
+            abstract: `Dokumen Word seperti pedoman, modul ajar, instrumen, dan laporan resmi dari situs perguruan tinggi dan instansi pemerintah untuk topik "${cleanQ}"${langLabel}.`,
+            url: makeGoogleSearchUrl(`"${cleanQ}" (filetype:doc OR filetype:docx) (pedoman OR modul OR instrumen OR laporan)`, langGoogleParam),
+            pdfUrl: null,
             citationsCount: null,
           });
         }
@@ -826,6 +1192,7 @@
         if (overrideFilter !== null) setFileFilter(overrideFilter);
         if (overrideLang !== null) setLangFilter(overrideLang);
 
+        const token = ++searchToken.current;
         setIsSearching(true);
         setSearchError('');
         setHasSearched(true);
@@ -835,119 +1202,71 @@
           dorkQueriesBuilt: prev.dorkQueriesBuilt + (activeF !== 'all' ? 1 : 0),
         }));
 
-        const dorkItems = buildDorkingResults(activeQ, activeF, activeL);
+        setDorkList(buildDorkingResults(activeQ, activeF, activeL));
+        setApiList([]);
+        setSourceReport([]);
+        setSearchPage(0);
+        setLastSearch({ q: activeQ, f: activeF, l: activeL, oa: openAccessOnly });
 
         try {
-          const filterParts = [];
-          if (openAccessOnly) filterParts.push('is_oa:true');
-          if (activeL === 'id') filterParts.push('language:id');
-          if (activeL === 'en') filterParts.push('language:en');
-          const oaFilterParam = filterParts.length > 0 ? `&filter=${filterParts.join(',')}` : '';
+          const { lists, report } = await searchAllSources({
+            q: activeQ,
+            lang: activeL,
+            oaOnly: openAccessOnly,
+            page: 0,
+          });
+          if (token !== searchToken.current) return;
 
-          const oaUrl = `https://api.openalex.org/works?search=${encodeURIComponent(activeQ)}&per-page=12${oaFilterParam}`;
-          const crUrl = `https://api.crossref.org/works?query=${encodeURIComponent(activeQ)}&rows=6`;
+          setApiList(mergeSourceLists(lists));
+          setSourceReport(report);
 
-          const [oaRes, crRes] = await Promise.allSettled([fetch(oaUrl), fetch(crUrl)]);
-
-          let apiResults = [];
-
-          if (oaRes.status === 'fulfilled' && oaRes.value.ok) {
-            const oaData = await oaRes.value.json();
-            const oaMapped = (oaData.results || []).map((work) => {
-              const pdfLink =
-                work.best_oa_location?.pdf_url ||
-                work.open_access?.oa_url ||
-                null;
-              const landingUrl =
-                work.best_oa_location?.landing_page_url ||
-                work.doi ||
-                work.id;
-              const abstractText =
-                reconstructOpenAlexAbstract(work.abstract_inverted_index) ||
-                'Abstrak tidak tersedia secara terbuka di indeks OpenAlex. Gunakan tombol Buka Sumber untuk membaca naskah lengkap atau gunakan AI untuk brainstorming topik dari judul ini.';
-
-              return {
-                id: work.id || `oa-${Math.random()}`,
-                title: work.title || 'Judul Artikel Tidak Tersedia',
-                authors: (work.authorships || [])
-                  .slice(0, 4)
-                  .map((a) => a.author?.display_name)
-                  .filter(Boolean),
-                year: work.publication_year ? String(work.publication_year) : 'n.d.',
-                source:
-                  work.primary_location?.source?.display_name ||
-                  'OpenAlex Academic Repository',
-                lang: work.language ? work.language.toUpperCase() : '',
-                fileType: pdfLink ? 'PDF' : 'ARTIKEL',
-                isDork: false,
-                isOpenAccess: Boolean(work.open_access?.is_oa),
-                abstract: abstractText,
-                url: landingUrl,
-                pdfUrl: pdfLink,
-                citationsCount: work.cited_by_count ?? 0,
-              };
-            });
-            apiResults = [...apiResults, ...oaMapped];
+          const failed = report.filter((r) => !r.ok).map((r) => r.name);
+          if (failed.length === report.length) {
+            setSearchError('Semua API eksternal tidak merespons. Menampilkan hasil Smart Dorking Repository saja.');
+          } else if (failed.length > 0) {
+            setSearchError(`Sumber berikut sedang tidak merespons: ${failed.join(', ')}. Hasil dari sumber lain tetap ditampilkan.`);
           }
-
-          if (crRes.status === 'fulfilled' && crRes.value.ok) {
-            const crData = await crRes.value.json();
-            const existingTitles = new Set(apiResults.map((i) => i.title.toLowerCase()));
-            const crMapped = (crData.message?.items || [])
-              .filter((item) => item.title?.[0] && !existingTitles.has(item.title[0].toLowerCase()))
-              .filter((item) => {
-                if (activeL === 'all') return true;
-                if (!item.language) return true;
-                return item.language.toLowerCase().startsWith(activeL);
-              })
-              .map((item) => {
-                const pdfAsset = (item.link || []).find((l) =>
-                  (l['content-type'] || '').includes('pdf')
-                );
-                const cleanAbstract = item.abstract
-                  ? item.abstract.replace(/<[^>]*>?/gm, '')
-                  : 'Metadata jurnal terverifikasi melalui Crossref DOI. Klik Pratinjau untuk mengakses penerbit asli atau buat sitasi otomatis.';
-                return {
-                  id: item.DOI || `cr-${Math.random()}`,
-                  title: item.title[0],
-                  authors: (item.author || [])
-                    .slice(0, 4)
-                    .map((a) => `${a.given || ''} ${a.family || ''}`.trim())
-                    .filter(Boolean),
-                  year:
-                    item.published?.['date-parts']?.[0]?.[0]?.toString() ||
-                    item.created?.['date-parts']?.[0]?.[0]?.toString() ||
-                    'n.d.',
-                  source: item['container-title']?.[0] || item.publisher || 'Crossref DOI',
-                  lang: item.language ? item.language.toUpperCase() : '',
-                  fileType: pdfAsset ? 'PDF' : 'JURNAL',
-                  isDork: false,
-                  isOpenAccess: Boolean(pdfAsset),
-                  abstract: cleanAbstract,
-                  url: item.URL || (item.DOI ? `https://doi.org/${item.DOI}` : '#'),
-                  pdfUrl: pdfAsset ? pdfAsset.URL : null,
-                  citationsCount: item['is-referenced-by-count'] ?? 0,
-                };
-              });
-            apiResults = [...apiResults, ...crMapped];
-          }
-
-          let combined = [];
-          if (activeF === 'pptx' || activeF === 'docx') {
-            combined = [...dorkItems, ...apiResults.slice(0, 4)];
-          } else if (activeF === 'pdf') {
-            const pdfOnly = apiResults.filter((r) => r.fileType === 'PDF' || r.pdfUrl);
-            combined = [...dorkItems, ...pdfOnly, ...apiResults.filter((r) => !r.pdfUrl).slice(0, 4)];
-          } else {
-            combined = [...dorkItems.slice(0, 2), ...apiResults, ...dorkItems.slice(2)];
-          }
-
-          setResults(combined);
         } catch (err) {
+          if (token !== searchToken.current) return;
           setSearchError('Sebagian API eksternal mengalami latensi, menampilkan hasil Smart Dorking Repository.');
-          setResults(dorkItems);
         } finally {
-          setIsSearching(false);
+          if (token === searchToken.current) setIsSearching(false);
+        }
+      };
+
+      const handleLoadMore = async () => {
+        if (!lastSearch || isLoadingMore || isSearching) return;
+        const token = searchToken.current;
+        const nextPage = searchPage + 1;
+        setIsLoadingMore(true);
+        try {
+          const { lists, report } = await searchAllSources({
+            q: lastSearch.q,
+            lang: lastSearch.l,
+            oaOnly: lastSearch.oa,
+            page: nextPage,
+          });
+          if (token !== searchToken.current) return;
+
+          const fresh = mergeSourceLists(lists, apiList);
+          setApiList((prev) => [...prev, ...fresh]);
+          setSearchPage(nextPage);
+          setSourceReport((prev) =>
+            report.map((r) => {
+              const old = prev.find((p) => p.name === r.name);
+              return { name: r.name, count: (old ? old.count : 0) + r.count, ok: (old ? old.ok : false) || r.ok };
+            })
+          );
+          showToast(
+            fresh.length > 0
+              ? `+${fresh.length} dokumen baru ditambahkan.`
+              : 'Tidak ada dokumen baru yang ditemukan.',
+            fresh.length > 0 ? 'success' : 'info'
+          );
+        } catch (err) {
+          showToast('Gagal memuat dokumen tambahan. Coba lagi.', 'warning');
+        } finally {
+          setIsLoadingMore(false);
         }
       };
 
@@ -1615,7 +1934,7 @@
                       Temukan Referensi Akademik & Analisis Lebih Cepat
                     </h1>
                     <p className={`text-sm sm:text-base ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
-                      Telusuri jutaan jurnal ilmiah (Semantic Scholar, CORE, DOAJ, PubMed, OpenAlex), presentasi (PPTX), hingga dokumen (DOCX) dalam Bahasa Indonesia & Inggris.
+                      Telusuri jutaan jurnal ilmiah (OpenAlex, Crossref, Semantic Scholar, DOAJ, Europe PMC), presentasi (PPTX), hingga dokumen (DOCX) dalam Bahasa Indonesia & Inggris.
                     </p>
                   </div>
 
@@ -1809,10 +2128,39 @@
                           {results.length} dokumen
                         </span>
                       </h2>
-                      <p className="text-xs text-slate-500">
-                        Menampilkan agregasi OpenAlex, Crossref, dan Smart Dorking Repository
-                      </p>
+                      <label className="inline-flex items-center gap-2 text-xs text-slate-500">
+                        Urutkan:
+                        <select
+                          value={sortBy}
+                          onChange={(e) => setSortBy(e.target.value)}
+                          className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold ${
+                            isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-700'
+                          }`}
+                        >
+                          <option value="relevance">Relevansi</option>
+                          <option value="newest">Terbaru</option>
+                          <option value="cited">Paling Banyak Dikutip</option>
+                        </select>
+                      </label>
                     </div>
+
+                    {sourceReport.length > 0 && !isSearching && (
+                      <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                        <span className="font-semibold text-slate-500">Sumber:</span>
+                        {sourceReport.map((s) => (
+                          <span
+                            key={s.name}
+                            className={`px-2 py-0.5 rounded-full border font-semibold ${
+                              s.ok
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                : 'bg-rose-50 text-rose-700 border-rose-200'
+                            }`}
+                          >
+                            {s.name}: {s.ok ? s.count : 'gagal'}
+                          </span>
+                        ))}
+                      </div>
+                    )}
 
                     {isSearching ? (
                       <div className="grid grid-cols-1 gap-4">
@@ -1862,6 +2210,12 @@
                                       </span>
                                     )}
                                     <span className="text-xs font-medium text-slate-500">• {item.year}</span>
+                                    {item.sourceTag && (
+                                      <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+                                        {item.sourceTag}
+                                        {item.alsoIn && item.alsoIn.length > 0 ? ` +${item.alsoIn.length}` : ''}
+                                      </span>
+                                    )}
                                     {typeof item.citationsCount === 'number' && item.citationsCount > 0 && (
                                       <span className="text-xs font-medium text-slate-500">
                                         • Dikutip {item.citationsCount}x
@@ -1962,6 +2316,35 @@
                         })}
                       </div>
                     )}
+
+                    {!isSearching &&
+                      apiList.length > 0 &&
+                      lastSearch &&
+                      lastSearch.f !== 'pptx' &&
+                      lastSearch.f !== 'docx' && (
+                        <div className="flex flex-col items-center gap-2 pt-2">
+                          <button
+                            type="button"
+                            onClick={handleLoadMore}
+                            disabled={isLoadingMore}
+                            style={{ backgroundColor: activePalette.primary }}
+                            className="px-6 py-3 hover:opacity-95 disabled:opacity-60 text-white font-semibold rounded-xl shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer"
+                          >
+                            {isLoadingMore ? (
+                              <>
+                                <Icon name="Loader2" className="w-4 h-4 animate-spin" /> Memuat dokumen tambahan...
+                              </>
+                            ) : (
+                              <>
+                                <Icon name="Plus" className="w-4 h-4" /> Muat Lebih Banyak Dokumen
+                              </>
+                            )}
+                          </button>
+                          <p className="text-[11px] text-slate-500">
+                            Setiap klik mengambil hingga ratusan dokumen baru dari 5 sumber (halaman {searchPage + 2}).
+                          </p>
+                        </div>
+                      )}
                   </section>
                 ) : (
                   <section className="space-y-4">
