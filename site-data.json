@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-23T23:05:27.493Z",
+  "updatedAt": "2026-12-23T23:53:42.947Z",
   "quickChips": [
     {
       "id": "c1",
@@ -96,28 +96,6 @@
       "desc": "Garba Rujukan Digital jurnal ilmiah terakreditasi SINTA Indonesia."
     },
     {
-      "id": "r6",
-      "category": "Jurnal Global",
-      "name": "Semantic Scholar",
-      "domain": "semanticscholar.org",
-      "url": "https://www.semanticscholar.org",
-      "searchUrlTemplate": "https://www.semanticscholar.org/search?q={query}",
-      "type": "Jurnal AI & Open PDF",
-      "active": true,
-      "desc": "Mesin riset bertenaga AI dengan jutaan jurnal ilmiah & tautan PDF gratis."
-    },
-    {
-      "id": "r7",
-      "category": "Kesehatan & Medis",
-      "name": "PubMed NCBI",
-      "domain": "pubmed.ncbi.nlm.nih.gov",
-      "url": "https://pubmed.ncbi.nlm.nih.gov",
-      "searchUrlTemplate": "https://pubmed.ncbi.nlm.nih.gov/?term={query}",
-      "type": "Jurnal Medis Global",
-      "active": true,
-      "desc": "Basis data utama jurnal kedokteran, keperawatan, dan kesehatan masyarakat."
-    },
-    {
       "id": "r8",
       "category": "Dokumen",
       "name": "Scribd Documents",
@@ -138,17 +116,6 @@
       "type": "Presentasi (PPT/PPTX)",
       "active": true,
       "desc": "Platform berbagi salindia presentasi akademik, kuliah, dan seminar."
-    },
-    {
-      "id": "r10",
-      "category": "Skripsi & Tesis",
-      "name": "Repository Kampus (.ac.id)",
-      "domain": "site:.ac.id",
-      "url": "https://onesearch.id",
-      "searchUrlTemplate": "https://www.google.com/search?q=site:.ac.id+{query}",
-      "type": "Skripsi & Tesis",
-      "active": true,
-      "desc": "Repositori tugas akhir, skripsi, tesis, dan laporan penelitian perguruan tinggi."
     }
   ],
   "banner": {
