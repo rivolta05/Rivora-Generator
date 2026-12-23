@@ -1,0 +1,168 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-23T22:33:09.822Z",
+  "quickChips": [
+    {
+      "id": "c1",
+      "label": "Metodologi Penelitian",
+      "query": "Metodologi Penelitian Kualitatif dan Kuantitatif",
+      "category": "all"
+    },
+    {
+      "id": "c2",
+      "label": "Literatur Review",
+      "query": "Systematic Literature Review PRISMA",
+      "category": "pdf"
+    },
+    {
+      "id": "c3",
+      "label": "Proposal Skripsi",
+      "query": "Template Proposal Skripsi Bab 1 2 3",
+      "category": "docx"
+    },
+    {
+      "id": "c4",
+      "label": "Analisis Data",
+      "query": "Analisis Data Statistik SPSS dan SEM PLS",
+      "category": "pptx"
+    },
+    {
+      "id": "c5",
+      "label": "Kesehatan Masyarakat",
+      "query": "Epidemiologi dan Kebijakan Kesehatan Masyarakat",
+      "category": "pdf"
+    },
+    {
+      "id": "c6",
+      "label": "Kecerdasan Buatan",
+      "query": "Artificial Intelligence in Higher Education",
+      "category": "pdf"
+    }
+  ],
+  "repositories": [
+    {
+      "id": "r1",
+      "category": "Portal Nasional",
+      "name": "Indonesia OneSearch",
+      "domain": "onesearch.id",
+      "url": "https://onesearch.id",
+      "searchUrlTemplate": "https://onesearch.id/Search/Results?lookfor={query}",
+      "type": "Perpusnas Nasional",
+      "active": true,
+      "desc": "Portal pencarian tunggal Perpustakaan Nasional RI yang menghimpun jutaan repositori, buku, dan jurnal di Indonesia."
+    },
+    {
+      "id": "r2",
+      "category": "Jurnal Indonesia",
+      "name": "Neliti Indonesia",
+      "domain": "neliti.com",
+      "url": "https://www.neliti.com/id",
+      "searchUrlTemplate": "https://www.neliti.com/id/search?q={query}",
+      "type": "Repositori Riset ID",
+      "active": true,
+      "desc": "Repositori ilmiah Indonesia yang menyediakan akses gratis ke jurnal, prosiding konferensi, dan laporan penelitian."
+    },
+    {
+      "id": "r3",
+      "category": "Skripsi & Tesis",
+      "name": "RAMA Repository",
+      "domain": "rama.kemdikbud.go.id",
+      "url": "https://rama.kemdikbud.go.id",
+      "searchUrlTemplate": "https://rama.kemdikbud.go.id/search?q={query}",
+      "type": "Skripsi, Tesis & Disertasi",
+      "active": true,
+      "desc": "Repositori Nasional tugas akhir mahasiswa (skripsi, tesis, disertasi) dan laporan penelitian perguruan tinggi Indonesia."
+    },
+    {
+      "id": "r4",
+      "category": "Jurnal Indonesia",
+      "name": "OJS Kampus (Open Journal)",
+      "domain": "site:journal.*.ac.id",
+      "url": "https://garuda.kemdikbud.go.id",
+      "searchUrlTemplate": "https://www.google.com/search?q=(site:journal.*.ac.id+OR+site:ejournal.*.ac.id+OR+site:ojs.*.ac.id)+{query}",
+      "type": "Jurnal Kampus OJS",
+      "active": true,
+      "desc": "Penelusuran langsung pada portal Open Journal Systems (OJS) resmi universitas dan politeknik di seluruh Indonesia."
+    },
+    {
+      "id": "r5",
+      "category": "Jurnal Indonesia",
+      "name": "Garuda Kemdikbud",
+      "domain": "garuda.kemdikbud.go.id",
+      "url": "https://garuda.kemdikbud.go.id",
+      "searchUrlTemplate": "https://garuda.kemdikbud.go.id/documents?q={query}",
+      "type": "Jurnal Nasional",
+      "active": true,
+      "desc": "Garba Rujukan Digital jurnal ilmiah terakreditasi SINTA Indonesia."
+    },
+    {
+      "id": "r6",
+      "category": "Jurnal Global",
+      "name": "Semantic Scholar",
+      "domain": "semanticscholar.org",
+      "url": "https://www.semanticscholar.org",
+      "searchUrlTemplate": "https://www.semanticscholar.org/search?q={query}",
+      "type": "Jurnal AI & Open PDF",
+      "active": true,
+      "desc": "Mesin riset bertenaga AI dengan jutaan jurnal ilmiah & tautan PDF gratis."
+    },
+    {
+      "id": "r7",
+      "category": "Kesehatan & Medis",
+      "name": "PubMed NCBI",
+      "domain": "pubmed.ncbi.nlm.nih.gov",
+      "url": "https://pubmed.ncbi.nlm.nih.gov",
+      "searchUrlTemplate": "https://pubmed.ncbi.nlm.nih.gov/?term={query}",
+      "type": "Jurnal Medis Global",
+      "active": true,
+      "desc": "Basis data utama jurnal kedokteran, keperawatan, dan kesehatan masyarakat."
+    },
+    {
+      "id": "r8",
+      "category": "Dokumen",
+      "name": "Scribd Documents",
+      "domain": "scribd.com",
+      "url": "https://www.scribd.com",
+      "searchUrlTemplate": "https://www.scribd.com/search?query={query}",
+      "type": "Dokumen & Makalah",
+      "active": true,
+      "desc": "Koleksi luas dokumen PDF, laporan, modul ajar, dan template presentasi."
+    },
+    {
+      "id": "r9",
+      "category": "Presentasi",
+      "name": "SlideServe",
+      "domain": "slideserve.com",
+      "url": "https://www.slideserve.com",
+      "searchUrlTemplate": "https://www.slideserve.com/search/{query}",
+      "type": "Presentasi (PPT/PPTX)",
+      "active": true,
+      "desc": "Platform berbagi salindia presentasi akademik, kuliah, dan seminar."
+    },
+    {
+      "id": "r10",
+      "category": "Skripsi & Tesis",
+      "name": "Repository Kampus (.ac.id)",
+      "domain": "site:.ac.id",
+      "url": "https://onesearch.id",
+      "searchUrlTemplate": "https://www.google.com/search?q=site:.ac.id+{query}",
+      "type": "Skripsi & Tesis",
+      "active": true,
+      "desc": "Repositori tugas akhir, skripsi, tesis, dan laporan penelitian perguruan tinggi."
+    }
+  ],
+  "banner": {
+    "active": true,
+    "type": "info",
+    "themeMode": "light",
+    "customBg": "#eef2ff",
+    "title": "Selamat Datang di RIVORA v2.7",
+    "message": "Penelusuran kini menggabungkan 5 sumber (OpenAlex, Crossref, Semantic Scholar, DOAJ, Europe PMC) dan menampilkan 100+ dokumen per pencarian. Klik \"Muat Lebih Banyak\" untuk menambah hasil."
+  },
+  "appTheme": {
+    "mode": "light",
+    "accent": "indigo",
+    "customAccentHex": "#4f46e5"
+  },
+  "appLogo": ""
+}
