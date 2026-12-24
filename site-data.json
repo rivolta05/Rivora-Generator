@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-24T02:09:43.481Z",
+  "updatedAt": "2026-12-24T02:11:02.467Z",
   "quickChips": [
     {
       "id": "c1",
@@ -77,8 +77,8 @@
       "id": "r4",
       "category": "Jurnal Indonesia",
       "name": "Academia.Edu Indonesia",
-      "domain": "https://www.academia.edu/",
-      "url": "https://www.academia.edu/",
+      "domain": "https://google.academia.edu/Departments/Indonesia/Documents",
+      "url": "https://google.academia.edu/Departments/Indonesia/Documents",
       "searchUrlTemplate": "https://www.google.com/search?q=(site:journal.*.ac.id+OR+site:ejournal.*.ac.id+OR+site:ojs.*.ac.id)+{query}",
       "type": "Jurnal Kampus Indonesia",
       "active": true,
