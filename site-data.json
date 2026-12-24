@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-24T01:54:43.479Z",
+  "updatedAt": "2026-12-24T02:09:43.481Z",
   "quickChips": [
     {
       "id": "c1",
@@ -76,20 +76,20 @@
     {
       "id": "r4",
       "category": "Jurnal Indonesia",
-      "name": "OJS Kampus (Open Journal)",
-      "domain": "site:journal.*.ac.id",
-      "url": "https://garuda.kemdikbud.go.id",
+      "name": "Academia.Edu Indonesia",
+      "domain": "https://www.academia.edu/",
+      "url": "https://www.academia.edu/",
       "searchUrlTemplate": "https://www.google.com/search?q=(site:journal.*.ac.id+OR+site:ejournal.*.ac.id+OR+site:ojs.*.ac.id)+{query}",
-      "type": "Jurnal Kampus OJS",
+      "type": "Jurnal Kampus Indonesia",
       "active": true,
-      "desc": "Penelusuran langsung pada portal Open Journal Systems (OJS) resmi universitas dan politeknik di seluruh Indonesia."
+      "desc": "platform jejaring sosial akademik global Academia.edu untuk mencari, mengunggah, dan memantau makalah ilmiah yang terkait dengan Indonesia"
     },
     {
       "id": "r5",
       "category": "Jurnal Indonesia",
       "name": "Garuda Kemdikbud",
-      "domain": "garuda.kemdikbud.go.id",
-      "url": "https://garuda.kemdikbud.go.id",
+      "domain": "https://garuda.kemdiktisaintek.go.id/journal",
+      "url": "https://garuda.kemdiktisaintek.go.id/journal",
       "searchUrlTemplate": "https://garuda.kemdikbud.go.id/documents?q={query}",
       "type": "Jurnal Nasional",
       "active": true,
