@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-23T23:53:42.947Z",
+  "updatedAt": "2026-12-24T01:54:43.479Z",
   "quickChips": [
     {
       "id": "c1",
@@ -55,8 +55,8 @@
       "id": "r2",
       "category": "Jurnal Indonesia",
       "name": "Neliti Indonesia",
-      "domain": "neliti.com",
-      "url": "https://www.neliti.com/id",
+      "domain": "https://www.neliti.com/id/journals",
+      "url": "https://www.neliti.com/id/journals",
       "searchUrlTemplate": "https://www.neliti.com/id/search?q={query}",
       "type": "Repositori Riset ID",
       "active": true,
@@ -66,8 +66,8 @@
       "id": "r3",
       "category": "Skripsi & Tesis",
       "name": "RAMA Repository",
-      "domain": "rama.kemdikbud.go.id",
-      "url": "https://rama.kemdikbud.go.id",
+      "domain": "https://rama.kemdiktisaintek.go.id/repositories/all",
+      "url": "https://rama.kemdiktisaintek.go.id/repositories/all",
       "searchUrlTemplate": "https://rama.kemdikbud.go.id/search?q={query}",
       "type": "Skripsi, Tesis & Disertasi",
       "active": true,
