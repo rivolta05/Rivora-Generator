@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-24T02:11:02.467Z",
+  "updatedAt": "2026-12-24T02:21:20.677Z",
   "quickChips": [
     {
       "id": "c1",
@@ -110,10 +110,10 @@
       "id": "r9",
       "category": "Presentasi",
       "name": "SlideServe",
-      "domain": "slideserve.com",
-      "url": "https://www.slideserve.com",
+      "domain": "https://www.slideshare.net/",
+      "url": "https://www.slideshare.net/",
       "searchUrlTemplate": "https://www.slideserve.com/search/{query}",
-      "type": "Presentasi (PPT/PPTX)",
+      "type": "Presentasi (PPT/PPTX,DOCX,PDF))",
       "active": true,
       "desc": "Platform berbagi salindia presentasi akademik, kuliah, dan seminar."
     }
