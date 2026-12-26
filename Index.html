@@ -37,6 +37,21 @@
       margin: 0;
       padding: 0;
     }
+    @keyframes rivora-marquee {
+      from { transform: translateX(0); }
+      to { transform: translateX(-100%); }
+    }
+    .rivora-marquee { overflow: hidden; white-space: nowrap; flex: 1 1 0%; min-width: 0; }
+    .rivora-marquee-track {
+      display: inline-block;
+      padding-left: 100%;
+      animation: rivora-marquee var(--marquee-duration, 25s) linear infinite;
+    }
+    .rivora-marquee:hover .rivora-marquee-track { animation-play-state: paused; }
+    @media (prefers-reduced-motion: reduce) {
+      .rivora-marquee { white-space: normal; }
+      .rivora-marquee-track { animation: none; padding-left: 0; }
+    }
     .line-clamp-2 {
       display: -webkit-box;
       -webkit-line-clamp: 2;
@@ -254,7 +269,7 @@
       type: 'info',
       themeMode: 'light',
       customBg: '#eef2ff',
-      title: 'Selamat Datang di RIVORA v2.7',
+      title: 'Selamat Datang di RIVORA v2.8',
       message: 'Penelusuran kini menggabungkan 5 sumber (OpenAlex, Crossref, Semantic Scholar, DOAJ, Europe PMC) dan menampilkan 100+ dokumen per pencarian. Klik "Muat Lebih Banyak" untuk menambah hasil.',
     };
 
@@ -1207,6 +1222,65 @@
         }
       };
 
+      // ------------------------------------------------------------------
+      // RIWAYAT DOWNLOAD — tersimpan per akun, hanya di browser ini (localStorage)
+      // ------------------------------------------------------------------
+      const historyUserKey = currentUser?.email ? currentUser.email.toLowerCase() : '';
+      const [downloadHistory, setDownloadHistory] = useState([]);
+      const [historyLoadedFor, setHistoryLoadedFor] = useState('');
+      const [historyFilter, setHistoryFilter] = useState('');
+      const [confirmClearHistory, setConfirmClearHistory] = useState(false);
+
+      useEffect(() => {
+        if (!historyUserKey) {
+          setDownloadHistory([]);
+          setHistoryLoadedFor('');
+          return;
+        }
+        try {
+          const saved = localStorage.getItem(`rivora_downloads_${historyUserKey}`);
+          const parsed = saved ? JSON.parse(saved) : [];
+          setDownloadHistory(Array.isArray(parsed) ? parsed : []);
+        } catch {
+          setDownloadHistory([]);
+        }
+        setHistoryLoadedFor(historyUserKey);
+        setConfirmClearHistory(false);
+      }, [historyUserKey]);
+
+      useEffect(() => {
+        if (!historyUserKey || historyLoadedFor !== historyUserKey) return;
+        try {
+          localStorage.setItem(`rivora_downloads_${historyUserKey}`, JSON.stringify(downloadHistory));
+        } catch {}
+      }, [downloadHistory, historyLoadedFor, historyUserKey]);
+
+      const recordDownload = (doc) => {
+        const url = doc.pdfUrl || doc.url;
+        if (!url) return;
+        const entry = {
+          id: `dl-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          title: doc.title,
+          authors: (doc.authors || []).slice(0, 3),
+          year: doc.year || '',
+          source: doc.source || '',
+          fileType: doc.fileType || 'ARTIKEL',
+          kind: doc.isDork ? 'pencarian' : 'file',
+          url,
+          downloadedAt: new Date().toISOString(),
+        };
+        setDownloadHistory((prev) => [entry, ...prev.filter((h) => h.url !== url)].slice(0, 200));
+        showToast('Tercatat di Pustaka Saya → Riwayat Download.');
+      };
+
+      const formatDateTime = (iso) => {
+        try {
+          return new Date(iso).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
+        } catch {
+          return iso;
+        }
+      };
+
       const activeApiKey = aiConfig.keys[aiConfig.provider] || '';
       const hasActiveKey = activeApiKey.trim().length > 10;
 
@@ -1801,10 +1875,10 @@
         }
         const reader = new FileReader();
         reader.onload = () => {
-          // Perkecil logo (maks 256px) agar file site-data.json tetap ringan
+          // Perkecil logo (maks 512px, tetap tajam) agar file site-data.json tetap ringan
           const img = new Image();
           img.onload = () => {
-            const max = 256;
+            const max = 512;
             const iw = img.width || max;
             const ih = img.height || max;
             const scale = Math.min(1, max / Math.max(iw, ih));
@@ -1958,7 +2032,7 @@
                   <img
                     src={appLogo}
                     alt="Logo RIVORA"
-                    className="w-16 h-16 rounded-2xl object-contain mx-auto shadow-lg border border-slate-200 bg-white p-1"
+                    className="h-24 w-auto max-w-[240px] object-contain mx-auto drop-shadow-md"
                   />
                 ) : (
                   <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-600 to-blue-700 text-white flex items-center justify-center mx-auto shadow-lg">
@@ -2109,7 +2183,7 @@
                   <img
                     src={appLogo}
                     alt="Logo RIVORA"
-                    className="w-9 h-9 rounded-xl object-contain bg-white border border-slate-200 p-0.5 shadow-sm group-hover:scale-105 transition-transform"
+                    className="h-11 w-auto max-w-[150px] object-contain group-hover:scale-105 transition-transform"
                   />
                 ) : (
                   <div
@@ -2249,18 +2323,23 @@
                   : 'border-slate-200/80 text-slate-800'
               }`}
             >
-              <div className="max-w-6xl mx-auto flex items-start sm:items-center justify-between gap-3">
-                <div className="flex items-start sm:items-center gap-2">
+              <div className="max-w-6xl mx-auto flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2 min-w-0 flex-1">
                   <Icon
                     name="Megaphone"
                     className={`w-4 h-4 shrink-0 mt-0.5 sm:mt-0 ${
                       banner.themeMode === 'dark' ? 'text-amber-400' : 'text-indigo-600'
                     }`}
                   />
-                  <p>
-                    <strong className="font-semibold">{banner.title}:</strong>{' '}
-                    <span className="opacity-90">{banner.message}</span>
-                  </p>
+                  <div className="rivora-marquee" title="Arahkan kursor untuk menjeda">
+                    <p
+                      className="rivora-marquee-track"
+                      style={{ '--marquee-duration': `${Math.max(14, Math.round((banner.title.length + banner.message.length) * 0.22))}s` }}
+                    >
+                      <strong className="font-semibold">{banner.title}:</strong>{' '}
+                      <span className="opacity-90">{banner.message}</span>
+                    </p>
+                  </div>
                 </div>
                 <button
                   onClick={dismissBanner}
@@ -2648,6 +2727,7 @@
                                     href={item.pdfUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
+                                    onClick={() => recordDownload(item)}
                                     className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition-colors"
                                   >
                                     <Icon name="Download" className="w-3.5 h-3.5" />
@@ -2961,6 +3041,17 @@
                           <p className="text-xs text-slate-500">{(item.authors || []).join(', ')}</p>
                         </div>
                         <div className="flex flex-wrap items-center gap-2 shrink-0">
+                          {item.pdfUrl && (
+                            <a
+                              href={item.pdfUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={() => recordDownload(item)}
+                              className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5"
+                            >
+                              <Icon name="Download" className="w-3.5 h-3.5" /> Unduh
+                            </a>
+                          )}
                           <button
                             onClick={() => openAIAssistant(item, 'summary')}
                             style={{ backgroundColor: activePalette.primary }}
@@ -2986,6 +3077,143 @@
                     ))}
                   </div>
                 )}
+
+                {/* RIWAYAT DOWNLOAD FILE */}
+                <div
+                  className={`rounded-2xl border p-5 sm:p-6 space-y-4 ${
+                    isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
+                  }`}
+                >
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <h2 className={`text-lg font-bold flex items-center gap-2 ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                        <Icon name="Download" className="w-5 h-5 text-emerald-600" />
+                        Riwayat Download File
+                        <span
+                          style={{ backgroundColor: activePalette.soft, color: activePalette.text }}
+                          className="text-xs font-semibold px-2.5 py-0.5 rounded-full"
+                        >
+                          {downloadHistory.length} file
+                        </span>
+                      </h2>
+                      <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+                        Daftar file yang pernah Anda unduh lewat RIVORA, bisa dibuka lagi kapan saja. Riwayat hanya tersimpan di browser ini untuk akun{' '}
+                        <strong>{syncedCurrentUser?.email}</strong> dan tidak terlihat oleh pengguna lain.
+                      </p>
+                    </div>
+                    {downloadHistory.length > 0 &&
+                      (confirmClearHistory ? (
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className="text-xs font-semibold text-rose-600">Hapus semua riwayat?</span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDownloadHistory([]);
+                              setConfirmClearHistory(false);
+                              showToast('Seluruh riwayat download dihapus.', 'info');
+                            }}
+                            className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer"
+                          >
+                            Ya, hapus
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmClearHistory(false)}
+                            className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer"
+                          >
+                            Batal
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmClearHistory(true)}
+                          className="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer"
+                        >
+                          <Icon name="Trash2" className="w-3.5 h-3.5" /> Hapus Semua Riwayat
+                        </button>
+                      ))}
+                  </div>
+
+                  {downloadHistory.length === 0 ? (
+                    <div className="py-8 text-center space-y-2">
+                      <div className="w-11 h-11 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+                        <Icon name="Download" className="w-5 h-5" />
+                      </div>
+                      <p className="text-sm font-semibold text-slate-600">Belum ada riwayat download</p>
+                      <p className="text-xs text-slate-500 max-w-md mx-auto">
+                        Setiap kali Anda menekan tombol "Unduh" pada hasil pencarian atau Pustaka, file akan tercatat di sini.
+                      </p>
+                    </div>
+                  ) : (
+                    <>
+                      <input
+                        type="text"
+                        value={historyFilter}
+                        onChange={(e) => setHistoryFilter(e.target.value)}
+                        placeholder="Cari di riwayat download..."
+                        className={`w-full px-3.5 py-2 rounded-xl border text-sm focus:outline-none focus:ring-2 ${
+                          isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-slate-900'
+                        }`}
+                      />
+                      <div className="divide-y divide-slate-200/50">
+                        {downloadHistory
+                          .filter((h) => {
+                            const q = historyFilter.trim().toLowerCase();
+                            return !q || `${h.title} ${h.source} ${(h.authors || []).join(' ')}`.toLowerCase().includes(q);
+                          })
+                          .map((h) => (
+                            <div
+                              key={h.id}
+                              className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                            >
+                              <div className="min-w-0 space-y-1">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  {renderFileBadge(h.fileType)}
+                                  {h.kind === 'pencarian' && (
+                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                      Tautan pencarian
+                                    </span>
+                                  )}
+                                  <span className="text-xs text-slate-500">{formatDateTime(h.downloadedAt)}</span>
+                                </div>
+                                <p className={`text-sm font-bold leading-snug ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                                  {h.title}
+                                </p>
+                                <p className="text-xs text-slate-500 truncate">
+                                  {(h.authors || []).join(', ')}
+                                  {h.authors?.length ? ' — ' : ''}
+                                  <span className="italic">{h.source}</span>
+                                  {h.year ? ` (${h.year})` : ''}
+                                </p>
+                              </div>
+                              <div className="flex items-center gap-2 shrink-0">
+                                <a
+                                  href={h.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5"
+                                >
+                                  <Icon name="ExternalLink" className="w-3.5 h-3.5" /> Buka / Unduh Ulang
+                                </a>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setDownloadHistory((prev) => prev.filter((x) => x.id !== h.id));
+                                    showToast('Riwayat dihapus.', 'info');
+                                  }}
+                                  className="p-2 rounded-xl text-rose-600 hover:bg-rose-50 border border-rose-200 cursor-pointer"
+                                  title="Hapus dari riwayat"
+                                >
+                                  <Icon name="Trash2" className="w-4 h-4" />
+                                </button>
+                              </div>
+                            </div>
+                          ))}
+                      </div>
+                    </>
+                  )}
+                </div>
               </section>
             )}
 
@@ -3002,7 +3230,7 @@
                       <img
                         src={appLogo}
                         alt="Logo RIVORA"
-                        className="w-14 h-14 rounded-2xl object-contain bg-white border border-slate-200 p-1 mb-4 shadow-sm"
+                        className="h-16 w-auto max-w-[200px] object-contain mb-4"
                       />
                     ) : (
                       <div
@@ -3285,7 +3513,7 @@
                             <img
                               src={appLogo}
                               alt="Logo RIVORA"
-                              className="w-14 h-14 rounded-2xl object-contain bg-white border border-slate-200 p-1 shadow-xs shrink-0"
+                              className="h-16 w-auto max-w-[160px] object-contain shrink-0 rounded-xl bg-slate-100 p-1.5"
                             />
                           ) : (
                             <div
@@ -3300,7 +3528,7 @@
                               Logo Aplikasi RIVORA (Halaman Awal, Header & Login Admin)
                             </h3>
                             <p className="text-xs text-slate-500">
-                              Unggah logo kustom (PNG/JPG/SVG maks. 2MB) agar tampil di halaman login awal & header aplikasi.
+                              Unggah logo kustom (PNG/JPG/SVG maks. 2MB). Logo tampil utuh (tidak terpotong) dengan proporsi asli; disarankan PNG transparan minimal 512px.
                             </p>
                           </div>
                         </div>
