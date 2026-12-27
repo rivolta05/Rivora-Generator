@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-27T04:07:16.079Z",
+  "updatedAt": "2026-12-27T04:20:43.709Z",
   "quickChips": [
     {
       "id": "c1",
@@ -134,7 +134,7 @@
     "type": "info",
     "themeMode": "light",
     "customBg": "#eef2ff",
-    "title": "Selamat Datang di RIVORA v2.8",
+    "title": "Selamat Datang di RIVORA v2.0",
     "message": "Penelusuran kini menggabungkan 5 sumber (OpenAlex, Crossref, Semantic Scholar, DOAJ, Europe PMC) dan menampilkan 100+ dokumen per pencarian. Klik \"Muat Lebih Banyak\" untuk menambah hasil."
   },
   "appTheme": {
