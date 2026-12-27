@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://GANTI-DOMAIN-ANDA/sitemap.xml
+Sitemap: https://rivora-generator.edgeone.dev/sitemap.xml
